@@ -1,15 +1,15 @@
 ## Python Details (1–2 Weeks Foundation)
 
 ### 1. Core Fundamentals
-- **Variables & Data Types:** `int`, `float`, `str`, `bool`, type casting `🔵 In Progress`
-- **Operators & Control Flow:** Arithmetic/logical operators, `if / elif / else` `🟡 Open`
-- **Loops:** `for`, `while`, `break`, `continue`, `range()` `🟡 Open`
-- **Functions:** `def`, parameters/arguments, `return`, default values, `*args` / `**kwargs`, `lambda` `🟡 Open`
+- **Variables & Data Types:** `int`, `float`, `str`, `bool`, type casting `🟢 Done`
+- **Operators & Control Flow:** Arithmetic/logical operators, `if / elif / else` `🟢 Done`
+- **Loops:** `for`, `while`, `break`, `continue`, `range()` `🟢 Done`
+- **Functions:** `def`, parameters/arguments, `return`, default values, `*args` / `**kwargs`, `lambda` `🟢 Done`
 
 ### 2. Built-in Data Structures
-- **Lists & Tuples:** Indexing, slicing, mutability, list comprehensions `🔵 In Progress`
-- **Dictionaries & Sets:** Key-value lookups, deduplication, dict comprehensions `🔵 In Progress`
-- **Strings:** Formatting (f-strings), splitting, joining, regex basics `🟡 Open`
+- **Lists & Tuples:** Indexing, slicing, mutability, list comprehensions `🟢 Done`
+- **Dictionaries & Sets:** Key-value lookups, deduplication, dict comprehensions `🟢 Done`
+- **Strings:** Formatting (f-strings), splitting, joining, regex basics `🟢 Done`
 
 ### 3. Essential Python for AI/ML & Data Engineering
 - **Modules & Packages:** `import`, creating custom modules, virtual environments (`venv`, `pip`) `🟡 Open`
