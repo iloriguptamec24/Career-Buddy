@@ -22,4 +22,13 @@
 - **CNNs (Computer Vision):** Convolutions, kernels, stride, padding, pooling, ResNet/skip connections, and **transfer learning / fine-tuning** with `torchvision` or `timm` ![Open](https://img.shields.io/badge/Status-Open-yellow)
 - **Sequence Models (NLP & Time Series):** RNNs, vanishing gradients in sequences, LSTMs, GRUs, embeddings (`nn.Embedding`), and Seq2Seq basics ![Open](https://img.shields.io/badge/Status-Open-yellow)
 - **Transformers & Attention:** Scaled dot-product self-attention, multi-head attention, positional encoding, encoder-only vs. decoder-only vs. encoder-decoder architectures ![Open](https://img.shields.io/badge/Status-Open-yellow)
-- **Generative Models (Intro):** Autoencoders, VAEs, and Diffusion models (high-level intuition) ![Open](
+- **Generative Models (Intro):** Autoencoders, VAEs, and Diffusion models (high-level intuition) ![Open](https://img.shields.io/badge/Status-Open-yellow)
+
+### 5. Practical Mini-Projects (Build Without AI Help)
+- **Custom PyTorch Tabular/Image Classifier:** Build a model from scratch with a custom `Dataset`/`DataLoader`, validation loop, learning rate scheduler, and saved `state_dict` ![Open](https://img.shields.io/badge/Status-Open-yellow)
+- **Transfer Learning Image Classifier:** Fine-tune a pretrained ResNet/EfficientNet on a custom image dataset using data augmentation and mixed precision ![Open](https://img.shields.io/badge/Status-Open-yellow)
+- **Mini Text Classifier (LSTM or Transformer):** Tokenize a text dataset, build an `nn.Embedding` + LSTM or small Transformer encoder in PyTorch, and track train/val accuracy and loss ![Open](https://img.shields.io/badge/Status-Open-yellow)
+
+---
+
+[⬅ Back to Roadmap](../README.md)
