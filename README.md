@@ -3,6 +3,10 @@
 A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive visual workflows, step-by-step topic guides, and practical mini-projects.
 
 ---
+## Progress Dashboard
+
+<!-- DASHBOARD_START -->
+<!-- DASHBOARD_END -->
 
 ## AI/ML Complete Roadmap (Click Any Box for Details)
 
