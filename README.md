@@ -27,5 +27,5 @@ flowchart TB
     R1 --- R2
     R2 --- R3
 
-    %% Make "1. Python" clickable
-    click S1 "#python-details" "View Python Details"
+%% Opens python-details.md when "1. Python" is clicked
+    click S1 "./01-career-book/python-details.md" "Open Python Topics"
