@@ -3,9 +3,9 @@ A practical career playbook and workflow library for data &amp; engineering role
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
 flowchart TB
-    Start([Define Your 'Why']) --> Goal{Track?}
+    Start([Choose Your 'Role']) --> Goal{Track?}
     Goal -->|Data Science| R1
-    Goal -->|AI Eng / Resume| R2
+    Goal -->|AI Eng| R2
 
     subgraph R1["1. Foundations"]
         direction LR
