@@ -1,5 +1,6 @@
 # Career-Buddy
 A practical career playbook and workflow library for data &amp; engineering roles—featuring roadmaps, interview prep, and project templates
+```mermaid
 flowchart TD
     Start([Start: Define Your 'Why']) --> Goal{Choose Career Track}
     Goal -->|Dedicated AI/ML Career| TrackDec{Target Role?}
@@ -36,3 +37,4 @@ flowchart TD
 
     Proj --> Final[Deploy Best 2–3 End-to-End\nReal-World Projects on Resume]
     Final --> Apply([Apply: Internships, Jobs,\nHackathons & Open Source])
+
