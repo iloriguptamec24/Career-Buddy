@@ -9,12 +9,12 @@ flowchart TB
 
     subgraph R1["<b>A. Foundations</b>"]
         direction LR
-        S1["1. Python"] -- S2["2. OOPs"] -- S3["3. NumPy &<br/>Pandas"] -- S4["4. Matplotlib &<br/>Seaborn"]
+        S1["1. Python"] --> S2["2. OOPs"] --> S3["3. NumPy &<br/>Pandas"] --> S4["4. Matplotlib &<br/>Seaborn"]
     end
 
     subgraph R2["<b>B. Core & Modeling</b>"]
         direction LR
-        S5["5. SQL &<br/>DBs"] -- S6["6. ML & DL<br/>Sklearn/PyTorch"] -- S7["7. Git &<br/>GitHub"]
+        S5["5. SQL &<br/>DBs"] --> S6["6. ML & DL<br/>Sklearn/PyTorch"] --> S7["7. Git &<br/>GitHub"]
     end
 
     subgraph R3["<b>C. GenAI & Advanced</b>"]
