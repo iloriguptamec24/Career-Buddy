@@ -20,7 +20,7 @@ flowchart TB
 
     subgraph R2["<b>B. Core & Modeling</b>"]
         direction LR
-        S5["5. SQL &<br/>DBs"] --- S6["6. DL<br/>Sklearn/PyTorch"] --- S7["7. Machine<br/>Learning"] --- S8["8. Git &<br/>GitHub"]
+        S5["5. SQL &<br/>DBs"] --- S6["6. Deep Learning<br/>Sklearn/PyTorch"] --- S7["7. Machine<br/>Learning"] --- S8["8. Git &<br/>GitHub"]
     end
 
     subgraph R3["<b>C. GenAI & Advanced</b>"]
