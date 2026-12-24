@@ -3,21 +3,21 @@ A practical career playbook and workflow library for data &amp; engineering role
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
 flowchart TB
-    Start([Choose Your 'Role']) --> Goal{Track?}
+    Start([Your 'Role']) --> Goal{Choose?}
     Goal -->|Data Science| R1
     Goal -->|AI Eng| R2
 
-    subgraph R1["1. Foundations"]
+    subgraph R1["A. Foundations"]
         direction LR
         S1["1. Python<br/>1–2 Wks"] --> S2["2. OOP"] --> S3["3. NumPy &<br/>Pandas"] --> S4["4. Matplotlib &<br/>Seaborn"]
     end
 
-    subgraph R2["2. Core & Modeling"]
+    subgraph R2["B. Core & Modeling"]
         direction LR
         S5["5. SQL &<br/>DBs"] --> S6["6. ML & DL<br/>Sklearn/PyTorch"] --> S7["7. Git &<br/>GitHub"]
     end
 
-    subgraph R3["3. GenAI & Advanced"]
+    subgraph R3["C. GenAI & Advanced"]
         direction LR
         S8["8. LLMs, RAG<br/>& Vector DBs"] --> S9["9. Agents, Evals,<br/>MCP & MLOps"]
     end
