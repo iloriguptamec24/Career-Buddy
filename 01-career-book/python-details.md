@@ -7,7 +7,7 @@
 - **Functions:** `def`, parameters/arguments, `return`, default values, `*args` / `**kwargs`, `lambda` `🟡 Open`
 
 ### 2. Built-in Data Structures
-- **Lists & Tuples:** Indexing, slicing, mutability, list comprehensions `🟡 Open`
+- **Lists & Tuples:** Indexing, slicing, mutability, list comprehensions `🔵 In Progress`
 - **Dictionaries & Sets:** Key-value lookups, deduplication, dict comprehensions `🔵 In Progress`
 - **Strings:** Formatting (f-strings), splitting, joining, regex basics `🟡 Open`
 
