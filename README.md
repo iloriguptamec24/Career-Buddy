@@ -9,7 +9,7 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 | # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | Progress |
 | :---: | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1 | [Python](01-career-book/python-details.md) | 14 | 11 | 3 | 0 | `░░░░░░░░░░` 0% |
+| 1 | [Python](01-career-book/python-details.md) | 14 | 10 | 4 | 0 | `░░░░░░░░░░` 0% |
 | 2 | [OOPs](01-career-book/oops-details.md) | 14 | 14 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 3 | [NumPy & Pandas](01-career-book/numpy-pandas-details.md) | 19 | 19 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 4 | [Matplotlib & Seaborn](01-career-book/matplotlib-seaborn-details.md) | 17 | 17 | 0 | 0 | `░░░░░░░░░░` 0% |
@@ -19,7 +19,7 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 | 9 | [LLMs, RAG & Vector DBs](01-career-book/llms-rag-vectordbs-details.md) | 15 | 15 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 10 | [Agents, Evals, MCP & MLOps](01-career-book/agents-evals-mcp-mlops-details.md) | 22 | 22 | 0 | 0 | `░░░░░░░░░░` 0% |
 | - | [Ql Dbs](01-career-book/ql-dbs-details.md) | 18 | 18 | 0 | 0 | `░░░░░░░░░░` 0% |
-| - | **Total** | **172** | **169** | **3** | **0** | `░░░░░░░░░░` **0%** |
+| - | **Total** | **172** | **168** | **4** | **0** | `░░░░░░░░░░` **0%** |
 
 <!-- DASHBOARD_END -->
 
