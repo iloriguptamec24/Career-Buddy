@@ -29,3 +29,4 @@ flowchart TB
 
 %% Opens python-details.md when "1. Python" is clicked
     click S1 "./01-career-book/python-details.md" "Open Python Topics"
+    click S1 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/python-details.md" "Open Python Topics"
