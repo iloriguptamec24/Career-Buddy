@@ -1,7 +1,7 @@
 # Career-Buddy
 A practical career playbook and workflow library for data &amp; engineering roles—featuring roadmaps, interview prep, and project templates
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 20, 'rankSpacing': 28, 'padding': 6, 'wrappingWidth': 130 }}}%%
+%%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 10, 'rankSpacing': 14, 'padding': 3, 'wrappingWidth': 65 }}}%%
 flowchart TB
     Start([Define Your 'Why']) --> Goal{Track?}
     Goal -->|Data Science| S1
