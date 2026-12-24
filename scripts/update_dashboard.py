@@ -7,6 +7,20 @@ README_PATH = Path("README.md")
 START_MARKER = "<!-- DASHBOARD_START -->"
 END_MARKER = "<!-- DASHBOARD_END -->"
 
+# Ordered roadmap mapping: (filename, topic_number, display_title)
+TOPIC_ORDER = [
+    ("python-details.md", 1, "Python"),
+    ("oops-details.md", 2, "OOPs"),
+    ("numpy-pandas-details.md", 3, "NumPy & Pandas"),
+    ("matplotlib-seaborn-details.md", 4, "Matplotlib & Seaborn"),
+    ("sql-dbs-details.md", 5, "SQL & DBs"),
+    ("ml-dl-details.md", 6, "Deep Learning (PyTorch)"),
+    ("machine-learning-details.md", 7, "Machine Learning"),
+    ("git-github-details.md", 8, "Git & GitHub"),
+    ("llms-rag-vectordbs-details.md", 9, "LLMs, RAG & Vector DBs"),
+    ("agents-evals-mcp-mlops-details.md", 10, "Agents, Evals, MCP & MLOps"),
+]
+
 STATUS_PATTERNS = {
     "open": re.compile(r"🟡\s*Open", re.IGNORECASE),
     "in_progress": re.compile(r"🔵\s*In Progress", re.IGNORECASE),
@@ -20,8 +34,11 @@ def make_progress_bar(pct: int, length: int = 10) -> str:
 def scan_files():
     rows = []
     totals = {"open": 0, "in_progress": 0, "done": 0}
+    seen = set()
 
-    for md_file in sorted(BOOKS_DIR.glob("*.md")):
+    def process_file(md_file: Path, num_label: str, title: str):
+        if not md_file.exists():
+            return
         content = md_file.read_text(encoding="utf-8")
         counts = {k: 0 for k in STATUS_PATTERNS}
 
@@ -35,27 +52,37 @@ def scan_files():
 
         total = sum(counts.values())
         if total == 0:
-            continue
+            return
 
         for k in totals:
             totals[k] += counts[k]
 
         pct = round((counts["done"] / total) * 100)
-        title = md_file.stem.replace("-details", "").replace("-", " ").title()
         rows.append(
-            f"| [{title}]({BOOKS_DIR.name}/{md_file.name}) | {total} | "
+            f"| {num_label} | [{title}]({BOOKS_DIR.name}/{md_file.name}) | {total} | "
             f"{counts['open']} | {counts['in_progress']} | {counts['done']} | "
             f"`{make_progress_bar(pct)}` {pct}% |"
         )
+
+    # 1. Process mapped roadmap topics in order 1 -> 10
+    for filename, num, title in TOPIC_ORDER:
+        seen.add(filename)
+        process_file(BOOKS_DIR / filename, str(num), title)
+
+    # 2. Catch any extra .md files added later in 01-career-book/
+    for md_file in sorted(BOOKS_DIR.glob("*.md")):
+        if md_file.name not in seen:
+            fallback_title = md_file.stem.replace("-details", "").replace("-", " ").title()
+            process_file(md_file, "-", fallback_title)
 
     grand_total = sum(totals.values())
     overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
 
     table = [
-        "| Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | Progress |",
-        "| :--- | :---: | :---: | :---: | :---: | :--- |",
+        "| # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | Progress |",
+        "| :---: | :--- | :---: | :---: | :---: | :---: | :--- |",
         *rows,
-        f"| **Total** | **{grand_total}** | **{totals['open']}** | "
+        f"| - | **Total** | **{grand_total}** | **{totals['open']}** | "
         f"**{totals['in_progress']}** | **{totals['done']}** | "
         f"`{make_progress_bar(overall_pct)}` **{overall_pct}%** |",
     ]

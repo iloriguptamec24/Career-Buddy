@@ -6,6 +6,21 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 ## Progress Dashboard
 
 <!-- DASHBOARD_START -->
+
+| # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | Progress |
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| 1 | [Python](01-career-book/python-details.md) | 14 | 14 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 2 | [OOPs](01-career-book/oops-details.md) | 14 | 14 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 3 | [NumPy & Pandas](01-career-book/numpy-pandas-details.md) | 19 | 19 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 4 | [Matplotlib & Seaborn](01-career-book/matplotlib-seaborn-details.md) | 17 | 17 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 6 | [Deep Learning (PyTorch)](01-career-book/ml-dl-details.md) | 19 | 19 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 7 | [Machine Learning](01-career-book/machine-learning-details.md) | 15 | 15 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 8 | [Git & GitHub](01-career-book/git-github-details.md) | 19 | 19 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 9 | [LLMs, RAG & Vector DBs](01-career-book/llms-rag-vectordbs-details.md) | 15 | 15 | 0 | 0 | `░░░░░░░░░░` 0% |
+| 10 | [Agents, Evals, MCP & MLOps](01-career-book/agents-evals-mcp-mlops-details.md) | 22 | 22 | 0 | 0 | `░░░░░░░░░░` 0% |
+| - | [Ql Dbs](01-career-book/ql-dbs-details.md) | 18 | 18 | 0 | 0 | `░░░░░░░░░░` 0% |
+| - | **Total** | **172** | **172** | **0** | **0** | `░░░░░░░░░░` **0%** |
+
 <!-- DASHBOARD_END -->
 
 ## AI/ML Complete Roadmap (Click Any Box for Details)
