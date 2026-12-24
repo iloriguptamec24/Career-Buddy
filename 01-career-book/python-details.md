@@ -1,4 +1,4 @@
-## Python Details (1–2 Weeks Foundation)
+## Python Details
 
 ### 1. Core Fundamentals
 - **Variables & Data Types:** `int`, `float`, `str`, `bool`, type casting `🟢 Done`
