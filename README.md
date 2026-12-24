@@ -9,7 +9,7 @@ flowchart TB
 
     subgraph R1["<b>A. Foundations</b>"]
         direction LR
-        S1["1. Python<br/>1–2 Wks"] --> S2["2. OOP"] --> S3["3. NumPy &<br/>Pandas"] --> S4["4. Matplotlib &<br/>Seaborn"]
+        S1["1. Python"] --> S2["2. OOPs"] --> S3["3. NumPy &<br/>Pandas"] --> S4["4. Matplotlib &<br/>Seaborn"]
     end
 
     subgraph R2["<b>B. Core & Modeling</b>"]
@@ -24,7 +24,4 @@ flowchart TB
 
     R1 --> R2
     R2 --> R3
-    R3 --> Proj["7–10 Practice Projects"]
-    Proj --> Final["Deploy Top 2–3<br/>Real-World Projects"]
-    Final --> Apply(["Jobs, Internships &<br/>Open Source"])
 
