@@ -1,40 +1,31 @@
 # Career-Buddy
 A practical career playbook and workflow library for data &amp; engineering roles—featuring roadmaps, interview prep, and project templates
 ```mermaid
-flowchart TD
-    Start([Start: Define Your 'Why']) --> Goal{Choose Career Track}
-    Goal -->|Dedicated AI/ML Career| TrackDec{Target Role?}
-    Goal -->|SWE / Resume Projects| AIEngPath[AI Engineering Path]
-    Goal -->|Transition / Upskill| TrackDec
+%%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 20, 'rankSpacing': 28, 'padding': 6, 'wrappingWidth': 130 }}}%%
+flowchart TB
+    Start([Define Your 'Why']) --> Goal{Track?}
+    Goal -->|Data Science| S1
+    Goal -->|AI Eng / Resume| S5
 
-    TrackDec -->|Data Science| DSPath[Data Science Path]
-    TrackDec -->|AI Engineering| AIEngPath
-
-    subgraph Core["Steps 1–5: Foundations"]
-        S1[1. Python Fundamentals\n1–2 Weeks] --> S2[2. OOP Concepts]
-        S2 --> S3[3. Data Preprocessing\nNumPy & Pandas]
-        S3 --> S4[4. Data Visualization\nMatplotlib & Seaborn]
-        S4 --> S5[5. Databases & SQL]
+    subgraph R1["1. Foundations"]
+        direction LR
+        S1[1. Python\n1–2 Wks] --> S2[2. OOP] --> S3[3. NumPy &\nPandas] --> S4[4. Matplotlib &\nSeaborn]
     end
 
-    subgraph ML["Steps 6–7: Modeling & Versioning"]
-        S6[6. ML & Deep Learning\nScikit-learn & PyTorch] --> S7[7. Git & GitHub]
+    subgraph R2["2. Core & Modeling"]
+        direction LR
+        S5[5. SQL &\nDBs] --> S6[6. ML & DL\nSklearn/PyTorch] --> S7[7. Git &\nGitHub]
     end
 
-    subgraph Adv["Steps 8–9: GenAI & Engineering"]
-        S8[8. LLM APIs, RAG,\nEmbeddings & Vector DBs] --> S9[9. Agentic AI, Guardrails,\nEvals, MCP & MLOps]
+    subgraph R3["3. GenAI & Advanced"]
+        direction LR
+        S8[8. LLMs, RAG\n& Vector DBs] --> S9[9. Agents, Evals,\nMCP & MLOps]
     end
 
-    DSPath --> S1
-    S5 --> S6
-    S7 --> S8
+    R1 --> R2
+    S5 -. AI Eng .-> S7
+    R2 --> R3
 
-    AIEngPath -. Skip Steps 3, 4 & most of 6 .-> S5
-    AIEngPath --> S7
-
-    S8 --> Proj[Build 7–10 Practice Projects]
-    S9 --> Proj
-
-    Proj --> Final[Deploy Best 2–3 End-to-End\nReal-World Projects on Resume]
-    Final --> Apply([Apply: Internships, Jobs,\nHackathons & Open Source])
-
+    R3 --> Proj[7–10 Practice Projects]
+    Proj --> Final[Deploy Top 2–3\nReal-World Projects]
+    Final --> Apply([Jobs, Internships &\nOpen Source])
