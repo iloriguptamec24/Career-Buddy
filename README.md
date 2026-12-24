@@ -1,5 +1,7 @@
 # Career-Buddy
 A practical career playbook and workflow library for data &amp; engineering roles—featuring roadmaps, interview prep, and project templates
+## AI/ML Roadmap
+
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
 flowchart TB
@@ -25,3 +27,5 @@ flowchart TB
     R1 --- R2
     R2 --- R3
 
+    %% Make "1. Python" clickable
+    click S1 "#python-details" "View Python Details"
