@@ -4,7 +4,7 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 
 | Topic | Pages | Index Link |
 | :--- | :---: | :--- |
-| 5. SQL & DBs | 4 | [Open Index](sql-dbs/README.md) |
+| 5. SQL & DBs | 37 | [Open Index](sql-dbs/README.md) |
 
 ## All Pages (Sorted by Page Number)
 
@@ -14,3 +14,36 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 | `045903` | 5. SQL & DBs | [View Page](sql-dbs/045903.md) |
 | `045904` | 5. SQL & DBs | [View Page](sql-dbs/045904.md) |
 | `045905` | 5. SQL & DBs | [View Page](sql-dbs/045905.md) |
+| `045906` | 5. SQL & DBs | [View Page](sql-dbs/045906.md) |
+| `045907` | 5. SQL & DBs | [View Page](sql-dbs/045907.md) |
+| `045908` | 5. SQL & DBs | [View Page](sql-dbs/045908.md) |
+| `045909` | 5. SQL & DBs | [View Page](sql-dbs/045909.md) |
+| `045910` | 5. SQL & DBs | [View Page](sql-dbs/045910.md) |
+| `045911` | 5. SQL & DBs | [View Page](sql-dbs/045911.md) |
+| `045912` | 5. SQL & DBs | [View Page](sql-dbs/045912.md) |
+| `045913` | 5. SQL & DBs | [View Page](sql-dbs/045913.md) |
+| `045914` | 5. SQL & DBs | [View Page](sql-dbs/045914.md) |
+| `045915` | 5. SQL & DBs | [View Page](sql-dbs/045915.md) |
+| `045916` | 5. SQL & DBs | [View Page](sql-dbs/045916.md) |
+| `045917` | 5. SQL & DBs | [View Page](sql-dbs/045917.md) |
+| `045918` | 5. SQL & DBs | [View Page](sql-dbs/045918.md) |
+| `045919` | 5. SQL & DBs | [View Page](sql-dbs/045919.md) |
+| `045920` | 5. SQL & DBs | [View Page](sql-dbs/045920.md) |
+| `045921` | 5. SQL & DBs | [View Page](sql-dbs/045921.md) |
+| `045922` | 5. SQL & DBs | [View Page](sql-dbs/045922.md) |
+| `045923` | 5. SQL & DBs | [View Page](sql-dbs/045923.md) |
+| `045924` | 5. SQL & DBs | [View Page](sql-dbs/045924.md) |
+| `045925` | 5. SQL & DBs | [View Page](sql-dbs/045925.md) |
+| `045926` | 5. SQL & DBs | [View Page](sql-dbs/045926.md) |
+| `045927` | 5. SQL & DBs | [View Page](sql-dbs/045927.md) |
+| `045928` | 5. SQL & DBs | [View Page](sql-dbs/045928.md) |
+| `045929` | 5. SQL & DBs | [View Page](sql-dbs/045929.md) |
+| `045930` | 5. SQL & DBs | [View Page](sql-dbs/045930.md) |
+| `045931` | 5. SQL & DBs | [View Page](sql-dbs/045931.md) |
+| `045952` | 5. SQL & DBs | [View Page](sql-dbs/045952.md) |
+| `045953` | 5. SQL & DBs | [View Page](sql-dbs/045953.md) |
+| `045954` | 5. SQL & DBs | [View Page](sql-dbs/045954.md) |
+| `045955` | 5. SQL & DBs | [View Page](sql-dbs/045955.md) |
+| `045956` | 5. SQL & DBs | [View Page](sql-dbs/045956.md) |
+| `045957` | 5. SQL & DBs | [View Page](sql-dbs/045957.md) |
+| `045958` | 5. SQL & DBs | [View Page](sql-dbs/045958.md) |
