@@ -1,8 +1,13 @@
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import io
+import json
 import os
 import re
+import shutil
 import subprocess
+import cv2
+import numpy as np
 import pandas as pd
 from PIL import Image, ImageEnhance, ImageOps
 import streamlit as st
@@ -11,6 +16,10 @@ import streamlit as st
 BOOKS_DIR = Path("01-career-book")
 NOTES_DIR = BOOKS_DIR / "notes"
 README_PATH = Path("README.md")
+BOOKMARKS_FILE = NOTES_DIR / "bookmarks.json"
+TRASH_DIR = NOTES_DIR / ".trash"
+TRASH_META_FILE = TRASH_DIR / "trash.json"
+TRASH_RETENTION_DAYS = 30
 
 START_MARKER = "<!-- DASHBOARD_START -->"
 END_MARKER = "<!-- DASHBOARD_END -->"
@@ -43,19 +52,29 @@ STATUS_PATTERNS = {
 }
 
 
-# ---------- HELPERS ----------
+# ---------- PROGRESS & CHECKLIST HELPERS ----------
 def make_progress_bar(pct: int, length: int = 10) -> str:
     filled = round((pct / 100) * length)
     return "█" * filled + "░" * (length - filled)
 
 
+def count_file_statuses(md_file: Path) -> dict:
+    counts = {k: 0 for k in STATUS_PATTERNS}
+    for line in md_file.read_text(encoding="utf-8").splitlines():
+        if not line.lstrip().startswith(("-", "*")):
+            continue
+        for key, pattern in STATUS_PATTERNS.items():
+            if pattern.search(line):
+                counts[key] += 1
+                break
+    return counts
+
+
 def scan_progress() -> tuple[pd.DataFrame, dict]:
     rows = []
     totals = {"open": 0, "in_progress": 0, "done": 0}
-    seen = set()
 
     for filename, num, title, folder in TOPIC_ORDER:
-        seen.add(filename)
         md_file = BOOKS_DIR / filename
         if not md_file.exists():
             continue
@@ -87,21 +106,9 @@ def scan_progress() -> tuple[pd.DataFrame, dict]:
     return pd.DataFrame(rows), totals
 
 
-def count_file_statuses(md_file: Path) -> dict:
-    counts = {k: 0 for k in STATUS_PATTERNS}
-    for line in md_file.read_text(encoding="utf-8").splitlines():
-        if not line.lstrip().startswith(("-", "*")):
-            continue
-        for key, pattern in STATUS_PATTERNS.items():
-            if pattern.search(line):
-                counts[key] += 1
-                break
-    return counts
-
-
-def get_checklist_items(md_path: Path) -> list[dict]:
+def get_checklist_items(md_path: Path | None) -> list[dict]:
     items = []
-    if not md_path.exists():
+    if not md_path or not md_path.exists():
         return items
     for idx, line in enumerate(md_path.read_text(encoding="utf-8").splitlines()):
         if not line.lstrip().startswith(("-", "*")):
@@ -149,57 +156,445 @@ def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
     readme = README_PATH.read_text(encoding="utf-8")
     pattern = re.compile(rf"{re.escape(START_MARKER)}.*?{re.escape(END_MARKER)}", re.DOTALL)
     replacement = f"{START_MARKER}\n\n{table}\n\n{END_MARKER}"
-    updated = pattern.sub(replacement, readme) if pattern.search(readme) else f"{readme.rstrip()}\n\n## Progress Dashboard\n\n{replacement}\n"
+    updated = (
+        pattern.sub(replacement, readme)
+        if pattern.search(readme)
+        else f"{readme.rstrip()}\n\n## Progress Dashboard\n\n{replacement}\n"
+    )
     README_PATH.write_text(updated, encoding="utf-8")
 
 
-def detect_page_number_from_top(image_file) -> str | None:
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        return None
+# ---------- BOOK METADATA, COLLECTION & TRASH ----------
+def load_book_meta() -> dict:
+    if BOOKMARKS_FILE.exists():
+        try:
+            return json.loads(BOOKMARKS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {"bookmarks": [], "notes": {}}
+
+
+def save_book_meta(data: dict):
+    NOTES_DIR.mkdir(parents=True, exist_ok=True)
+    BOOKMARKS_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def load_trash_meta() -> dict:
+    if TRASH_META_FILE.exists():
+        try:
+            return json.loads(TRASH_META_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {}
+
+
+def save_trash_meta(data: dict):
+    TRASH_DIR.mkdir(parents=True, exist_ok=True)
+    TRASH_META_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def collect_all_book_pages() -> list[dict]:
+    pages = []
+    for label, (_, folder) in TOPICS_DROPDOWN.items():
+        tdir = NOTES_DIR / folder
+        if not tdir.exists():
+            continue
+        for p in sorted(tdir.glob("*.md")):
+            if not re.fullmatch(r"\d{6}\.md", p.name):
+                continue
+            text = p.read_text(encoding="utf-8")
+            t_match = re.search(r"^#\s*📓\s*(.+)$", text, re.MULTILINE)
+            s_match = re.search(r"maps_to:\s*(.+)", text)
+            pages.append({
+                "code": p.stem,
+                "topic": label,
+                "folder": folder,
+                "title": t_match.group(1).strip() if t_match else f"Page {p.stem}",
+                "subtopic": s_match.group(1).strip() if s_match else "General",
+                "md_path": p,
+                "img_path": tdir / "images" / f"{p.stem}.jpg",
+            })
+    return sorted(pages, key=lambda x: x["code"])
+
+
+def find_existing_page(page_code: str) -> dict | None:
+    for p in collect_all_book_pages():
+        if p["code"] == page_code:
+            return p
+    trash_entry = load_trash_meta().get(page_code)
+    if trash_entry:
+        return {**trash_entry, "in_trash": True}
+    return None
+
+
+def remove_page_links_from_checklists(page_code: str):
+    link_re = re.compile(rf"\s*\(\[📝\s*{re.escape(page_code)}\]\([^)]+\)\)")
+    for filename, _, _, _ in TOPIC_ORDER:
+        md_file = BOOKS_DIR / filename
+        if not md_file.exists():
+            continue
+        text = md_file.read_text(encoding="utf-8")
+        new_text = link_re.sub("", text)
+        if new_text != text:
+            md_file.write_text(new_text, encoding="utf-8")
+
+
+def soft_delete_book_page(p_info: dict):
+    """Moves a page to .trash/ for 30 days before permanent removal."""
+    TRASH_DIR.mkdir(parents=True, exist_ok=True)
+    code = p_info["code"]
+
+    trashed_md = TRASH_DIR / f"{code}.md"
+    trashed_img = TRASH_DIR / f"{code}.jpg"
+
+    if p_info["md_path"].exists():
+        shutil.move(str(p_info["md_path"]), str(trashed_md))
+    if p_info["img_path"].exists():
+        shutil.move(str(p_info["img_path"]), str(trashed_img))
+
+    remove_page_links_from_checklists(code)
+
+    meta = load_book_meta()
+    was_bookmarked = code in meta.get("bookmarks", [])
+    saved_note = meta.get("notes", {}).pop(code, "")
+    meta["bookmarks"] = [b for b in meta.get("bookmarks", []) if b != code]
+    save_book_meta(meta)
+
+    trash = load_trash_meta()
+    trash[code] = {
+        "code": code,
+        "topic": p_info["topic"],
+        "folder": p_info["folder"],
+        "subtopic": p_info["subtopic"],
+        "title": p_info["title"],
+        "was_bookmarked": was_bookmarked,
+        "saved_note": saved_note,
+        "deleted_at": datetime.now(timezone.utc).isoformat(),
+    }
+    save_trash_meta(trash)
+    rebuild_all_books()
+
+
+def recover_book_page(page_code: str) -> bool:
+    """Restores a soft-deleted page from .trash/ back to its original chapter."""
+    trash = load_trash_meta()
+    entry = trash.get(page_code)
+    if not entry:
+        return False
+
+    topic_label = entry["topic"]
+    target_md_name, folder_name = TOPICS_DROPDOWN.get(topic_label, (None, "others"))
+    topic_dir = NOTES_DIR / folder_name
+    images_dir = topic_dir / "images"
+    topic_dir.mkdir(parents=True, exist_ok=True)
+    images_dir.mkdir(parents=True, exist_ok=True)
+
+    trashed_md = TRASH_DIR / f"{page_code}.md"
+    trashed_img = TRASH_DIR / f"{page_code}.jpg"
+    dest_md = topic_dir / f"{page_code}.md"
+    dest_img = images_dir / f"{page_code}.jpg"
+
+    if trashed_md.exists():
+        shutil.move(str(trashed_md), str(dest_md))
+    if trashed_img.exists():
+        shutil.move(str(trashed_img), str(dest_img))
+
+    meta = load_book_meta()
+    if entry.get("was_bookmarked") and page_code not in meta.get("bookmarks", []):
+        meta.setdefault("bookmarks", []).append(page_code)
+        meta["bookmarks"] = sorted(meta["bookmarks"])
+    if entry.get("saved_note"):
+        meta.setdefault("notes", {})[page_code] = entry["saved_note"]
+    save_book_meta(meta)
+
+    if target_md_name and dest_md.exists():
+        inject_link_into_checklist(
+            BOOKS_DIR / target_md_name,
+            entry["subtopic"],
+            page_code,
+            dest_md.relative_to(BOOKS_DIR).as_posix(),
+        )
+
+    trash.pop(page_code, None)
+    save_trash_meta(trash)
+    rebuild_all_books()
+    return True
+
+
+def permanently_delete_from_trash(page_code: str):
+    for ext in (".md", ".jpg"):
+        f = TRASH_DIR / f"{page_code}{ext}"
+        if f.exists():
+            f.unlink()
+    trash = load_trash_meta()
+    trash.pop(page_code, None)
+    save_trash_meta(trash)
+
+
+def purge_expired_trash() -> int:
+    trash = load_trash_meta()
+    now = datetime.now(timezone.utc)
+    expired = []
+    for code, entry in trash.items():
+        try:
+            deleted_dt = datetime.fromisoformat(entry["deleted_at"])
+            if now - deleted_dt >= timedelta(days=TRASH_RETENTION_DAYS):
+                expired.append(code)
+        except Exception:
+            continue
+    for code in expired:
+        permanently_delete_from_trash(code)
+    return len(expired)
+
+
+def days_remaining_in_trash(deleted_at_iso: str) -> int:
     try:
-        from google import genai
-        from google.genai import types
+        deleted_dt = datetime.fromisoformat(deleted_at_iso)
+        elapsed = (datetime.now(timezone.utc) - deleted_dt).days
+        return max(0, TRASH_RETENTION_DAYS - elapsed)
+    except Exception:
+        return TRASH_RETENTION_DAYS
 
-        image_file.seek(0)
-        img = Image.open(image_file).convert("RGB")
-        image_file.seek(0)
 
-        top_crop = img.crop((0, 0, img.width, int(img.height * 0.22)))
-        buf = io.BytesIO()
-        top_crop.save(buf, format="JPEG", quality=90)
+def update_page_chapter_and_subtopic(
+    p_info: dict,
+    new_topic_label: str,
+    new_subtopic: str,
+    new_title: str,
+):
+    new_md_name, new_folder = TOPICS_DROPDOWN[new_topic_label]
+    new_topic_dir = NOTES_DIR / new_folder
+    new_images_dir = new_topic_dir / "images"
+    new_topic_dir.mkdir(parents=True, exist_ok=True)
+    new_images_dir.mkdir(parents=True, exist_ok=True)
 
-        client = genai.Client(api_key=api_key)
-        prompt = (
-            "Look at the top header/corner of this notebook page image. "
-            "Extract the 5-to-6 digit page number in the range 045800 to 055000. "
-            "Return ONLY the exact 6-digit string (e.g. 045812) if found, or NONE."
+    new_md_path = new_topic_dir / f"{p_info['code']}.md"
+    new_img_path = new_images_dir / f"{p_info['code']}.jpg"
+
+    remove_page_links_from_checklists(p_info["code"])
+
+    if p_info["img_path"].resolve() != new_img_path.resolve() and p_info["img_path"].exists():
+        shutil.move(str(p_info["img_path"]), str(new_img_path))
+    if p_info["md_path"].resolve() != new_md_path.resolve() and p_info["md_path"].exists():
+        p_info["md_path"].unlink()
+
+    new_md_path.write_text(
+        f"<!--\ntopic_file: {new_md_name or 'others'}\nmaps_to: {new_subtopic}\npage_number: {p_info['code']}\n-->\n\n"
+        f"# 📓 {new_title}\n",
+        encoding="utf-8",
+    )
+    rebuild_all_books()
+
+    if new_md_name:
+        checklist_path = BOOKS_DIR / new_md_name
+        inject_link_into_checklist(
+            checklist_path,
+            new_subtopic,
+            p_info["code"],
+            new_md_path.relative_to(BOOKS_DIR).as_posix(),
         )
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=[types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg"), prompt],
-        )
-        m = re.search(r"\b0?(45[89]\d{2}|4[6-9]\d{3}|5[0-4]\d{3}|55000)\b", resp.text.strip())
+
+
+# ---------- CUSTOM SCAN AREA & PAGE NUMBER DETECTION ----------
+def make_3_views_from_crop(orig_crop: Image.Image) -> tuple[Image.Image, Image.Image, Image.Image]:
+    enh_crop = ImageOps.grayscale(orig_crop)
+    enh_crop = ImageOps.autocontrast(enh_crop, cutoff=2)
+    enh_crop = ImageEnhance.Contrast(enh_crop).enhance(1.65)
+    enh_crop = ImageEnhance.Sharpness(enh_crop).enhance(1.9)
+
+    gray_arr = cv2.cvtColor(np.array(orig_crop), cv2.COLOR_RGB2GRAY)
+    gray_arr = cv2.GaussianBlur(gray_arr, (3, 3), 0)
+    bw_arr = cv2.adaptiveThreshold(
+        gray_arr, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 25, 11
+    )
+    bw_crop = Image.fromarray(bw_arr)
+    return orig_crop, enh_crop, bw_crop
+
+
+def draw_crop_overlay(img: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
+    arr = np.array(img.convert("RGB")).copy()
+    x1, y1, x2, y2 = box
+    thickness = max(4, min(img.width, img.height) // 250)
+    cv2.rectangle(arr, (x1, y1), (x2, y2), (255, 45, 45), thickness)
+    return Image.fromarray(arr)
+
+
+def _normalize_ocr_digits(text: str) -> str:
+    table = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1", "S": "5", "s": "5", "B": "8"})
+    return re.sub(r"[,\s\-.:]", "", text.translate(table))
+
+
+def _extract_valid_page_code(text: str) -> str | None:
+    for candidate_text in (re.sub(r"[,\s\-]", "", text), _normalize_ocr_digits(text)):
+        m = re.search(r"0?(45[89]\d{2}|4[6-9]\d{3}|5[0-4]\d{3}|55000)", candidate_text)
         if m:
             num = int(m.group(0))
             if MIN_PAGE <= num <= MAX_PAGE:
                 return f"{num:06d}"
-        return None
+    return None
+
+
+def _run_gemini_header_pass(orig_crop: Image.Image, enh_crop: Image.Image, bw_crop: Image.Image, api_key: str) -> dict:
+    from google import genai
+    from google.genai import types
+
+    bufs = []
+    for im in (orig_crop, enh_crop, bw_crop):
+        b = io.BytesIO()
+        im.save(b, format="JPEG", quality=92)
+        bufs.append(b.getvalue())
+
+    client = genai.Client(api_key=api_key)
+    prompt = (
+        "You are reading the selected region of a handwritten or printed notebook page. "
+        "Extract the page number strictly inside the range 045800 to 055000. "
+        "It may be printed or handwritten, prefixed with 'P', 'Pg', 'No.', 'Page', or have leading zeros omitted (e.g. 45812).\n"
+        "Three versions of the exact same crop are attached: (1) original color, (2) high-contrast grayscale, and (3) cleaned B&W.\n"
+        "Return ONLY valid JSON:\n"
+        '{"page_number": "045812" or null, "raw_text": "exact text seen", "confidence": "high" | "medium" | "low"}'
+    )
+    resp = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=[
+            types.Part.from_bytes(data=bufs[0], mime_type="image/jpeg"),
+            types.Part.from_bytes(data=bufs[1], mime_type="image/jpeg"),
+            types.Part.from_bytes(data=bufs[2], mime_type="image/jpeg"),
+            prompt,
+        ],
+        config=types.GenerateContentConfig(response_mime_type="application/json"),
+    )
+    return json.loads(resp.text.strip())
+
+
+def detect_page_number_from_box(image_file, box_pct: tuple[int, int, int, int]) -> dict:
+    image_file.seek(0)
+    raw_img = Image.open(image_file)
+    base_img = ImageOps.exif_transpose(raw_img.convert("RGB"))
+    image_file.seek(0)
+
+    w, h = base_img.size
+    lp, tp, rp, bp = box_pct
+    x1 = max(0, int(w * lp / 100))
+    y1 = max(0, int(h * tp / 100))
+    x2 = min(w, int(w * rp / 100))
+    y2 = min(h, int(h * bp / 100))
+
+    if x2 <= x1 or y2 <= y1:
+        x1, y1, x2, y2 = 0, 0, w, max(80, int(h * 0.15))
+
+    orig_crop = base_img.crop((x1, y1, x2, y2))
+    orig_crop, enh_crop, bw_crop = make_3_views_from_crop(orig_crop)
+
+    result = {
+        "page": None,
+        "confidence": "none",
+        "method": "none",
+        "raw_text": "",
+        "preview": bw_crop,
+        "overlay": draw_crop_overlay(base_img, (x1, y1, x2, y2)),
+    }
+
+    api_key = os.getenv("GEMINI_API_KEY")
+    if api_key:
+        try:
+            data = _run_gemini_header_pass(orig_crop, enh_crop, bw_crop, api_key)
+            raw = str(data.get("raw_text") or "")
+            cand = str(data.get("page_number") or "")
+            valid = _extract_valid_page_code(cand) or _extract_valid_page_code(raw)
+            if valid:
+                result.update({
+                    "page": valid,
+                    "confidence": data.get("confidence", "medium"),
+                    "method": "Gemini Vision (custom box)",
+                    "raw_text": raw,
+                })
+                return result
+            result["raw_text"] = raw
+        except Exception as e:
+            result["raw_text"] = f"Gemini error: {e}"
+
+    try:
+        import pytesseract
+
+        for cfg in (
+            "--psm 6 -c tessedit_char_whitelist=0123456789",
+            "--psm 11 -c tessedit_char_whitelist=0123456789",
+        ):
+            ocr_text = pytesseract.image_to_string(bw_crop, config=cfg)
+            valid = _extract_valid_page_code(ocr_text)
+            if valid:
+                result.update({
+                    "page": valid,
+                    "confidence": "low",
+                    "method": "Tesseract OCR (custom box)",
+                    "raw_text": ocr_text.strip(),
+                })
+                return result
     except Exception:
-        return None
+        pass
+
+    return result
 
 
-def enhance_and_compress(uploaded_file, out_path: Path, max_width: int, quality: int, grayscale: bool, contrast: float, sharpness: float):
+# ---------- OPENCV IMAGE CLEANING & COMPRESSION ----------
+def enhance_and_compress(
+    uploaded_file,
+    out_path: Path,
+    max_width: int,
+    quality: int,
+    clean_mode: str = "Original Quality (No Editing)",
+    denoise_strength: int = 8,
+    contrast: float = 1.35,
+    sharpness: float = 1.5,
+):
     uploaded_file.seek(0)
-    img = ImageOps.exif_transpose(Image.open(uploaded_file).convert("RGB"))
-    if img.width > max_width:
-        ratio = max_width / img.width
-        img = img.resize((max_width, int(img.height * ratio)), Image.Resampling.LANCZOS)
-    if grayscale:
-        img = ImageOps.grayscale(img)
-    img = ImageEnhance.Contrast(img).enhance(contrast)
-    img = ImageEnhance.Sharpness(img).enhance(sharpness)
-    img.save(out_path, format="JPEG", optimize=True, quality=quality)
+
+    # Save exact original file bytes without resizing, filtering, or re-compressing
+    if clean_mode == "Original Quality (No Editing)":
+        out_path.write_bytes(uploaded_file.getvalue())
+        return
+
+    pil_img = ImageOps.exif_transpose(Image.open(uploaded_file).convert("RGB"))
+    if pil_img.width > max_width:
+        ratio = max_width / pil_img.width
+        pil_img = pil_img.resize((max_width, int(pil_img.height * ratio)), Image.Resampling.LANCZOS)
+
+    arr = np.array(pil_img)
+
+    if clean_mode == "B&W Crisp Scan (Best for Ink)":
+        gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+        if denoise_strength > 0:
+            gray = cv2.fastNlMeansDenoising(gray, h=denoise_strength, templateWindowSize=7, searchWindowSize=21)
+        cleaned = cv2.adaptiveThreshold(
+            gray,
+            255,
+            cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv2.THRESH_BINARY,
+            25,
+            12,
+        )
+        out_img = Image.fromarray(cleaned)
+
+    elif clean_mode == "White Background (Keep Pen Colors)":
+        result_planes = []
+        for plane in cv2.split(arr):
+            dilated = cv2.dilate(plane, np.ones((7, 7), np.uint8))
+            bg = cv2.medianBlur(dilated, 21)
+            diff = 255 - cv2.absdiff(plane, bg)
+            norm = cv2.normalize(diff, None, alpha=0, beta=255, norm_type=cv2.NORM_MINMAX, dtype=cv2.CV_8UC1)
+            result_planes.append(norm)
+        cleaned = cv2.merge(result_planes)
+        out_img = Image.fromarray(cleaned)
+        out_img = ImageEnhance.Contrast(out_img).enhance(contrast)
+        out_img = ImageEnhance.Sharpness(out_img).enhance(sharpness)
+
+    else:
+        out_img = ImageOps.grayscale(pil_img)
+        out_img = ImageOps.autocontrast(out_img, cutoff=2)
+        out_img = ImageEnhance.Contrast(out_img).enhance(contrast)
+        out_img = ImageEnhance.Sharpness(out_img).enhance(sharpness)
+
+    out_img.save(out_path, format="JPEG", optimize=True, quality=quality)
 
 
 def inject_link_into_checklist(md_path: Path, subtopic: str, page_code: str, rel_link: str):
@@ -275,7 +670,13 @@ def rebuild_all_books():
         for p in pages:
             all_pages_rows.append((p.stem, label, f"{folder_name}/{p.name}"))
     if all_pages_rows:
-        sections.extend(["", "## All Pages (Sorted by Page Number)", "", "| Page # | Topic | Link |", "| :---: | :--- | :--- |"])
+        sections.extend([
+            "",
+            "## All Pages (Sorted by Page Number)",
+            "",
+            "| Page # | Topic | Link |",
+            "| :---: | :--- | :--- |",
+        ])
         for code, label, rel_path in sorted(all_pages_rows, key=lambda x: x[0]):
             sections.append(f"| `{code}` | {label} | [View Page]({rel_path}) |")
     (NOTES_DIR / "BOOK_INDEX.md").write_text("\n".join(sections) + "\n", encoding="utf-8")
@@ -350,76 +751,484 @@ with tab_upload:
     selected_subtopic = st.selectbox("Select Sub-topic", subtopics or ["General / Unmapped"])
     custom_title = st.text_input("Page Title", value=selected_subtopic)
 
-    with st.expander("Readability & Compression Settings"):
-        col1, col2 = st.columns(2)
-        with col1:
-            max_width = st.slider("Max Width (px)", 800, 2200, 1500, 100)
-            quality = st.slider("JPEG Quality", 45, 95, 78, 5)
-        with col2:
-            grayscale = st.checkbox("Grayscale (sharper ink, smaller file)", value=True)
-            contrast = st.slider("Contrast Boost", 1.0, 2.0, 1.35, 0.05)
-            sharpness = st.slider("Sharpness Boost", 1.0, 2.5, 1.5, 0.1)
+    with st.expander("Readability, Cleaning & Compression Settings", expanded=True):
+        clean_mode = st.selectbox(
+            "Cleaning Mode",
+            [
+                "Original Quality (No Editing)",
+                "B&W Crisp Scan (Best for Ink)",
+                "White Background (Keep Pen Colors)",
+                "Grayscale Enhance",
+            ],
+            index=0,
+        )
+        is_original = clean_mode == "Original Quality (No Editing)"
+        if is_original:
+            st.caption("Your image will be saved in its **exact original resolution and quality** with no resizing or filters.")
+            max_width, quality, denoise_strength, contrast, sharpness = 1500, 95, 0, 1.0, 1.0
+        else:
+            col1, col2 = st.columns(2)
+            with col1:
+                max_width = st.slider("Max Width (px)", 800, 2200, 1600, 100)
+                quality = st.slider("JPEG Quality", 45, 95, 80, 5)
+            with col2:
+                denoise_strength = st.slider("Paper Grain Removal (Denoise)", 0, 20, 8, 1)
+                contrast = st.slider("Contrast Boost", 1.0, 2.0, 1.45, 0.05)
+                sharpness = st.slider("Sharpness Boost", 1.0, 2.5, 1.6, 0.1)
+
+    st.subheader("Select Scan Area for Page Number")
+    preset = st.radio(
+        "Quick Region Preset",
+        ["Top Strip (~3 cm)", "Top Right Corner", "Top Left Corner", "Custom Box"],
+        horizontal=True,
+    )
+
+    if preset == "Top Strip (~3 cm)":
+        default_x, default_y = (0, 100), (0, 12)
+    elif preset == "Top Right Corner":
+        default_x, default_y = (60, 100), (0, 18)
+    elif preset == "Top Left Corner":
+        default_x, default_y = (0, 40), (0, 18)
+    else:
+        default_x, default_y = (0, 100), (0, 15)
+
+    sc1, sc2 = st.columns(2)
+    x_range = sc1.slider("Horizontal Range (%)", 0, 100, default_x, 1)
+    y_range = sc2.slider("Vertical Range (%)", 0, 100, default_y, 1)
+    box_pct = (x_range[0], y_range[0], x_range[1], y_range[1])
 
     uploaded_file = st.file_uploader("Upload Handwritten Note Image", type=["jpg", "jpeg", "png", "webp"])
+
     if uploaded_file:
-        if st.session_state.get("last_up") != uploaded_file.name:
-            with st.spinner("Reading top page number (045800–055000)..."):
-                detected = detect_page_number_from_top(uploaded_file)
-            st.session_state["last_up"] = uploaded_file.name
-            st.session_state["det_page"] = detected or "045800"
-            if detected:
-                st.success(f"Detected page number: **`{detected}`**")
-            else:
-                st.warning("Could not auto-detect page number — enter it manually below.")
+        cache_key = f"{uploaded_file.name}_{box_pct}"
+        scan_clicked = st.button("🔍 Scan Selected Area for Page Number")
 
-        page_code_input = st.text_input("Confirm Page Number (045800 – 055000)", value=st.session_state.get("det_page", "045800"), max_chars=6).strip()
+        if st.session_state.get("last_up_key") != cache_key or scan_clicked:
+            with st.spinner("Scanning selected area for page number (045800–055000)..."):
+                det = detect_page_number_from_box(uploaded_file, box_pct=box_pct)
+            st.session_state["last_up_key"] = cache_key
+            st.session_state["det_info"] = det
+            st.session_state["det_page"] = det["page"] or "045800"
 
-        if st.button("Enhance, Save & Update Book", type="primary"):
+        det = st.session_state.get("det_info", {})
+        pv1, pv2 = st.columns([1, 1])
+        if det.get("overlay") is not None:
+            pv1.caption("Selected Region (Red Box)")
+            pv1.image(det["overlay"], use_container_width=True)
+        if det.get("preview") is not None:
+            pv2.caption("Cleaned Crop Sent to Reader")
+            pv2.image(det["preview"], use_container_width=True)
+
+        if det.get("page"):
+            st.success(
+                f"Detected **`{det['page']}`** via **{det['method']}** "
+                f"(confidence: `{det['confidence']}`, raw text: `{det['raw_text']}`)"
+            )
+        else:
+            st.warning(
+                "No valid number in `045800–055000` detected. "
+                "Adjust the **Horizontal / Vertical Range (%)** sliders to frame the page number, or enter it manually below."
+            )
+
+        page_code_input = st.text_input(
+            "Confirm Page Number (045800 – 055000)",
+            value=st.session_state.get("det_page", "045800"),
+            max_chars=6,
+        ).strip()
+
+        if st.button("Save & Update Book", type="primary"):
             if not re.fullmatch(r"\d{6}", page_code_input) or not (MIN_PAGE <= int(page_code_input) <= MAX_PAGE):
                 st.error("Page number must be 6 digits between **045800** and **055000**.")
             else:
-                topic_dir = NOTES_DIR / folder_name
-                images_dir = topic_dir / "images"
-                images_dir.mkdir(parents=True, exist_ok=True)
-                img_path = images_dir / f"{page_code_input}.jpg"
-                page_path = topic_dir / f"{page_code_input}.md"
+                existing = find_existing_page(page_code_input)
+                if existing:
+                    if existing.get("in_trash"):
+                        st.error(
+                            f"Page **`{page_code_input}`** is currently in **Trash / Recycle Bin**. "
+                            "Recover it or permanently delete it from **Book Viewer & Index → Trash** before reusing this number."
+                        )
+                    else:
+                        st.error(
+                            f"Duplicate page number blocked: **`{page_code_input}`** already exists "
+                            f"under **{existing['topic']}** (`{existing['subtopic']}`). "
+                            "Delete the existing page in **Book Viewer & Index** or enter a different page number."
+                        )
+                else:
+                    topic_dir = NOTES_DIR / folder_name
+                    images_dir = topic_dir / "images"
+                    images_dir.mkdir(parents=True, exist_ok=True)
+                    img_path = images_dir / f"{page_code_input}.jpg"
+                    page_path = topic_dir / f"{page_code_input}.md"
 
-                enhance_and_compress(uploaded_file, img_path, max_width, quality, grayscale, contrast, sharpness)
-                page_path.write_text(
-                    f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {selected_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {custom_title}\n",
-                    encoding="utf-8",
-                )
-                rebuild_all_books()
-                if checklist_path:
-                    inject_link_into_checklist(checklist_path, selected_subtopic, page_code_input, page_path.relative_to(BOOKS_DIR).as_posix())
-                st.success(f"Saved `{img_path.name}` ({img_path.stat().st_size / 1024:.0f} KB) and rebuilt book index!")
+                    enhance_and_compress(
+                        uploaded_file,
+                        img_path,
+                        max_width=max_width,
+                        quality=quality,
+                        clean_mode=clean_mode,
+                        denoise_strength=denoise_strength,
+                        contrast=contrast,
+                        sharpness=sharpness,
+                    )
+                    page_path.write_text(
+                        f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {selected_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {custom_title}\n",
+                        encoding="utf-8",
+                    )
+                    rebuild_all_books()
+                    if checklist_path:
+                        inject_link_into_checklist(
+                            checklist_path,
+                            selected_subtopic,
+                            page_code_input,
+                            page_path.relative_to(BOOKS_DIR).as_posix(),
+                        )
+                    st.success(f"Saved `{img_path.name}` ({img_path.stat().st_size / 1024:.0f} KB) and rebuilt book index!")
 
 # --- TAB 4: BOOK VIEWER & INDEX ---
 with tab_book:
-    view_topic = st.selectbox("Filter Topic", ["All"] + list(TOPICS_DROPDOWN.keys()), key="view_topic")
-    all_pages = []
-    for label, (_, folder) in TOPICS_DROPDOWN.items():
-        if view_topic != "All" and label != view_topic:
-            continue
-        tdir = NOTES_DIR / folder
-        if not tdir.exists():
-            continue
-        for p in sorted(tdir.glob("*.md")):
-            if re.fullmatch(r"\d{6}\.md", p.name):
-                all_pages.append((p.stem, label, p, tdir / "images" / f"{p.stem}.jpg"))
+    purged_count = purge_expired_trash()
+    if purged_count > 0:
+        st.info(f"Auto-purged **{purged_count}** expired page(s) older than {TRASH_RETENTION_DAYS} days from Trash.")
 
-    if not all_pages:
-        st.info("No handwritten pages uploaded yet. Use the **Upload Notes** tab to add your first page.")
-    else:
-        page_options = [f"{code} — {lbl}" for code, lbl, _, _ in sorted(all_pages, key=lambda x: x[0])]
-        selected_page_str = st.selectbox("Select Page", page_options)
-        sel_code = selected_page_str.split(" — ")[0]
-        _, lbl, p_md, p_img = next(x for x in all_pages if x[0] == sel_code)
-        st.markdown(f"### Page `{sel_code}` ({lbl})")
-        if p_img.exists():
-            st.image(str(p_img), use_container_width=True)
+    all_pages = collect_all_book_pages()
+    book_meta = load_book_meta()
+    bookmarks = set(book_meta.get("bookmarks", []))
+    page_notes = book_meta.get("notes", {})
+    trash_items = load_trash_meta()
+
+    view_mode = st.radio(
+        "Book Section",
+        [
+            "📕 Cover Page",
+            "📑 Table of Contents & Index",
+            "📖 Read Book",
+            f"🗑️ Trash ({len(trash_items)})",
+        ],
+        horizontal=True,
+        key="book_section",
+    )
+
+    # ---------- 1. COVER PAGE ----------
+    if view_mode == "📕 Cover Page":
+        first_page = all_pages[0]["code"] if all_pages else "—"
+        last_page = all_pages[-1]["code"] if all_pages else "—"
+        chapters_with_notes = len({p["topic"] for p in all_pages})
+
+        st.markdown(
+            f"""
+            <div style="
+                background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+                color: #f8fafc;
+                padding: 48px 36px;
+                border-radius: 16px;
+                border-left: 14px solid #f59e0b;
+                box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+                text-align: center;
+                margin: 12px 0 24px 0;
+            ">
+                <p style="letter-spacing: 3px; text-transform: uppercase; color: #f59e0b; font-size: 0.85rem; margin-bottom: 12px;">
+                    Personal AI / ML Engineering Playbook
+                </p>
+                <h1 style="font-size: 2.8rem; margin: 0 0 10px 0; color: #ffffff;">
+                    📚 Career-Buddy
+                </h1>
+                <p style="font-size: 1.15rem; color: #cbd5e1; margin-bottom: 28px;">
+                    Handwritten Notes &amp; Study Notebook
+                </p>
+                <hr style="border-color: #334155; width: 60%; margin: 20px auto;" />
+                <p style="color: #94a3b8; font-size: 0.95rem; margin: 6px 0;">
+                    <strong>Author:</strong> Ilori Gupta (<code>iloriguptamec24</code>)
+                </p>
+                <p style="color: #94a3b8; font-size: 0.95rem; margin: 6px 0;">
+                    <strong>Pages:</strong> {len(all_pages)} &nbsp;|&nbsp;
+                    <strong>Chapters:</strong> {chapters_with_notes} &nbsp;|&nbsp;
+                    <strong>Range:</strong> <code>{first_page}</code> – <code>{last_page}</code>
+                </p>
+                <p style="color: #64748b; font-size: 0.85rem; margin-top: 22px;">
+                    Bookmarks saved: {len(bookmarks)} &nbsp;•&nbsp; Edition 2026
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Total Handwritten Pages", len(all_pages))
+        c2.metric("Active Chapters", chapters_with_notes)
+        c3.metric("⭐ Bookmarked Pages", len(bookmarks))
+        c4.metric("🗑️ Pages in Trash", len(trash_items))
+
+    # ---------- 2. TABLE OF CONTENTS & INDEX ----------
+    elif view_mode == "📑 Table of Contents & Index":
+        if not all_pages:
+            st.info("No handwritten pages uploaded yet. Use the **Upload Notes** tab to add your first page.")
         else:
-            st.warning(f"Image file `{p_img}` not found.")
+            fcol1, fcol2, fcol3 = st.columns([2, 2, 1])
+            topic_filter = fcol1.selectbox("Filter Chapter", ["All"] + list(TOPICS_DROPDOWN.keys()), key="toc_topic")
+            search_q = fcol2.text_input("Search Page #, Sub-topic, or Title", placeholder="e.g. 045812 or decorators")
+            only_bookmarked = fcol3.checkbox("⭐ Bookmarks Only")
+
+            filtered = all_pages
+            if topic_filter != "All":
+                filtered = [p for p in filtered if p["topic"] == topic_filter]
+            if search_q.strip():
+                q = search_q.strip().lower()
+                filtered = [
+                    p for p in filtered
+                    if q in p["code"].lower() or q in p["title"].lower() or q in p["subtopic"].lower() or q in p["topic"].lower()
+                ]
+            if only_bookmarked:
+                filtered = [p for p in filtered if p["code"] in bookmarks]
+
+            st.subheader(f"Chapters Overview ({len(filtered)} matching page(s))")
+            toc_rows = []
+            for p in filtered:
+                toc_rows.append({
+                    "⭐": "⭐" if p["code"] in bookmarks else "",
+                    "Page #": p["code"],
+                    "Chapter": p["topic"],
+                    "Sub-topic": p["subtopic"],
+                    "Title": p["title"],
+                    "Has Note": "📝" if page_notes.get(p["code"], "").strip() else "",
+                })
+            if toc_rows:
+                st.dataframe(pd.DataFrame(toc_rows), use_container_width=True, hide_index=True)
+
+                jump_code = st.selectbox(
+                    "Jump straight to page",
+                    [p["code"] for p in filtered],
+                    format_func=lambda c: f"{c} — {next(x['title'] for x in filtered if x['code'] == c)}",
+                )
+                if st.button("Open Page in Reader", type="primary"):
+                    st.session_state["book_idx"] = next(i for i, p in enumerate(all_pages) if p["code"] == jump_code)
+                    st.info(f"Selected page **`{jump_code}`**. Switch **Book Section** above to **📖 Read Book**.")
+            else:
+                st.warning("No pages match your current filters.")
+
+    # ---------- 3. BOOK READER ----------
+    elif view_mode == "📖 Read Book":
+        if not all_pages:
+            st.info("No handwritten pages uploaded yet. Use the **Upload Notes** tab to add your first page.")
+        else:
+            if "book_idx" not in st.session_state or st.session_state["book_idx"] >= len(all_pages):
+                st.session_state["book_idx"] = 0
+
+            rc1, rc2, rc3, rc4 = st.columns([2, 2, 1, 1])
+            spread_mode = rc1.radio("Layout", ["Single Page", "Two-Page Spread"], horizontal=True)
+            rotate_deg = rc2.selectbox("Rotate Scan", [0, 90, 180, 270], format_func=lambda d: f"{d}°")
+            img_width_pct = rc3.slider("Zoom %", 50, 100, 90, 10)
+            jump_sel = rc4.selectbox(
+                "Go to #",
+                list(range(len(all_pages))),
+                index=st.session_state["book_idx"],
+                format_func=lambda i: all_pages[i]["code"],
+            )
+            if jump_sel != st.session_state["book_idx"]:
+                st.session_state["book_idx"] = jump_sel
+                st.rerun()
+
+            idx = st.session_state["book_idx"]
+            step = 2 if spread_mode == "Two-Page Spread" else 1
+
+            n1, n2, n3, n4, n5 = st.columns([1, 1, 3, 1, 1])
+            if n1.button("⏮ First", disabled=idx == 0, use_container_width=True):
+                st.session_state["book_idx"] = 0
+                st.rerun()
+            if n2.button("⬅ Prev", disabled=idx == 0, use_container_width=True):
+                st.session_state["book_idx"] = max(0, idx - step)
+                st.rerun()
+            n3.markdown(
+                f"<div style='text-align:center; padding-top:8px;'>"
+                f"<strong>Position {idx + 1} / {len(all_pages)}</strong> &nbsp;•&nbsp; "
+                f"Page <code>{all_pages[idx]['code']}</code></div>",
+                unsafe_allow_html=True,
+            )
+            if n4.button("Next ➡", disabled=idx + step >= len(all_pages), use_container_width=True):
+                st.session_state["book_idx"] = min(len(all_pages) - 1, idx + step)
+                st.rerun()
+            if n5.button("Last ⏭", disabled=idx >= len(all_pages) - 1, use_container_width=True):
+                st.session_state["book_idx"] = len(all_pages) - 1
+                st.rerun()
+
+            st.progress((idx + 1) / len(all_pages))
+
+            def render_single_page(p_info: dict):
+                is_bm = p_info["code"] in bookmarks
+
+                st.markdown(
+                    f"""
+                    <div style="
+                        background: #0f172a;
+                        color: #f8fafc;
+                        padding: 12px 16px;
+                        border-radius: 10px;
+                        border-left: 6px solid #f59e0b;
+                        margin-bottom: 10px;
+                    ">
+                        <div style="font-size: 0.85rem; color: #f59e0b; font-weight: 600; letter-spacing: 0.5px;">
+                            CHAPTER: {p_info['topic']} &nbsp;&bull;&nbsp; SUB-TOPIC: {p_info['subtopic']}
+                        </div>
+                        <div style="font-size: 1.2rem; font-weight: 700; margin-top: 2px;">
+                            {'⭐ ' if is_bm else ''}Page {p_info['code']} — {p_info['title']}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                if p_info["img_path"].exists():
+                    img = Image.open(p_info["img_path"])
+                    if rotate_deg != 0:
+                        img = img.rotate(-rotate_deg, expand=True)
+                    display_w = int(900 * (img_width_pct / 100))
+                    st.image(img, width=display_w)
+                else:
+                    st.warning(f"Image file `{p_info['img_path']}` not found.")
+
+                b1, b2, b3 = st.columns([1, 1, 1])
+                bm_label = "Remove Bookmark" if is_bm else "⭐ Bookmark Page"
+                if b1.button(bm_label, key=f"bm_{p_info['code']}", use_container_width=True):
+                    if is_bm:
+                        bookmarks.discard(p_info["code"])
+                    else:
+                        bookmarks.add(p_info["code"])
+                    book_meta["bookmarks"] = sorted(bookmarks)
+                    save_book_meta(book_meta)
+                    st.rerun()
+
+                if p_info["img_path"].exists():
+                    b2.download_button(
+                        "📥 Download Scan",
+                        data=p_info["img_path"].read_bytes(),
+                        file_name=p_info["img_path"].name,
+                        mime="image/jpeg",
+                        key=f"dl_{p_info['code']}",
+                        use_container_width=True,
+                    )
+
+                confirm_key = f"confirm_del_{p_info['code']}"
+                if b3.button("🗑️ Delete Page", key=f"del_{p_info['code']}", use_container_width=True):
+                    st.session_state[confirm_key] = True
+
+                if st.session_state.get(confirm_key):
+                    st.warning(
+                        f"Are you sure you want to mark **Page `{p_info['code']}`** as deleted? "
+                        f"It will move to **Trash** and can be recovered for **{TRASH_RETENTION_DAYS} days**."
+                    )
+                    cc1, cc2 = st.columns(2)
+                    if cc1.button(
+                        "✅ Yes, Move to Trash",
+                        key=f"yes_del_{p_info['code']}",
+                        type="primary",
+                        use_container_width=True,
+                    ):
+                        st.session_state[confirm_key] = False
+                        soft_delete_book_page(p_info)
+                        st.session_state["book_idx"] = max(0, idx - 1)
+                        st.success(f"Page **`{p_info['code']}`** moved to Trash.")
+                        st.rerun()
+                    if cc2.button("✖ Cancel", key=f"no_del_{p_info['code']}", use_container_width=True):
+                        st.session_state[confirm_key] = False
+                        st.rerun()
+
+                with st.expander("✏️ Update Chapter / Sub-topic / Title"):
+                    topic_keys = list(TOPICS_DROPDOWN.keys())
+                    cur_topic_idx = topic_keys.index(p_info["topic"]) if p_info["topic"] in topic_keys else 0
+                    new_topic_lbl = st.selectbox(
+                        "Chapter",
+                        topic_keys,
+                        index=cur_topic_idx,
+                        key=f"ed_topic_{p_info['code']}",
+                    )
+                    new_md_name, _ = TOPICS_DROPDOWN[new_topic_lbl]
+                    new_checklist_path = BOOKS_DIR / new_md_name if new_md_name else None
+                    new_sub_opts = (
+                        [it["title"] for it in get_checklist_items(new_checklist_path)]
+                        if new_checklist_path
+                        else ["General / Unmapped"]
+                    ) or ["General / Unmapped"]
+                    cur_sub_idx = new_sub_opts.index(p_info["subtopic"]) if p_info["subtopic"] in new_sub_opts else 0
+                    new_sub_lbl = st.selectbox(
+                        "Sub-topic",
+                        new_sub_opts,
+                        index=cur_sub_idx,
+                        key=f"ed_sub_{p_info['code']}",
+                    )
+                    new_title_val = st.text_input(
+                        "Page Title",
+                        value=p_info["title"],
+                        key=f"ed_title_{p_info['code']}",
+                    )
+                    if st.button("Save Chapter / Sub-topic Changes", key=f"ed_save_{p_info['code']}", type="primary"):
+                        update_page_chapter_and_subtopic(
+                            p_info,
+                            new_topic_label=new_topic_lbl,
+                            new_subtopic=new_sub_lbl,
+                            new_title=new_title_val.strip() or p_info["title"],
+                        )
+                        st.success(f"Updated page **`{p_info['code']}`** → **{new_topic_lbl}** / **{new_sub_lbl}**.")
+                        st.rerun()
+
+                existing_note = page_notes.get(p_info["code"], "")
+                new_note = st.text_area(
+                    "Margin Note / Key Takeaway",
+                    value=existing_note,
+                    height=90,
+                    key=f"note_txt_{p_info['code']}",
+                )
+                if st.button("Save Margin Note", key=f"save_note_{p_info['code']}"):
+                    page_notes[p_info["code"]] = new_note
+                    book_meta["notes"] = page_notes
+                    save_book_meta(book_meta)
+                    st.success(f"Saved note for page `{p_info['code']}`.")
+
+            if spread_mode == "Two-Page Spread" and idx + 1 < len(all_pages):
+                left_col, right_col = st.columns(2)
+                with left_col:
+                    render_single_page(all_pages[idx])
+                with right_col:
+                    render_single_page(all_pages[idx + 1])
+            else:
+                render_single_page(all_pages[idx])
+
+    # ---------- 4. TRASH / RECYCLE BIN ----------
+    else:
+        trash_items = load_trash_meta()
+        if not trash_items:
+            st.info(f"Trash is empty. Deleted pages stay here for {TRASH_RETENTION_DAYS} days before permanent removal.")
+        else:
+            st.caption(f"Pages are automatically permanently deleted after **{TRASH_RETENTION_DAYS} days**.")
+            for code, entry in sorted(trash_items.items()):
+                days_left = days_remaining_in_trash(entry["deleted_at"])
+                t1, t2, t3, t4 = st.columns([4, 2, 1, 1])
+                t1.markdown(
+                    f"**Page `{code}`** — {entry['title']}  \n"
+                    f"Chapter: `{entry['topic']}` • Sub-topic: `{entry['subtopic']}`"
+                )
+                t2.markdown(f"⏳ **{days_left} day(s)** left")
+                if t3.button("♻️ Recover", key=f"rec_{code}", use_container_width=True):
+                    recover_book_page(code)
+                    st.success(f"Recovered page **`{code}`** back to **{entry['topic']}**!")
+                    st.rerun()
+                if t4.button("🔥 Delete", key=f"perm_{code}", use_container_width=True):
+                    st.session_state[f"confirm_perm_{code}"] = True
+
+                if st.session_state.get(f"confirm_perm_{code}"):
+                    st.error(f"Permanently delete **Page `{code}`**? This cannot be undone.")
+                    pc1, pc2 = st.columns(2)
+                    if pc1.button(
+                        "Confirm Permanent Delete",
+                        key=f"yes_perm_{code}",
+                        type="primary",
+                        use_container_width=True,
+                    ):
+                        st.session_state[f"confirm_perm_{code}"] = False
+                        permanently_delete_from_trash(code)
+                        st.success(f"Permanently deleted page **`{code}`**.")
+                        st.rerun()
+                    if pc2.button("Cancel", key=f"no_perm_{code}", use_container_width=True):
+                        st.session_state[f"confirm_perm_{code}"] = False
+                        st.rerun()
 
 # --- TAB 5: SYNC & REBUILD ---
 with tab_sync:

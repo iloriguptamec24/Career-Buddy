@@ -1,7 +1,7 @@
 ## SQL & Databases Details (Relational DBs & Vector DB Intro)
 
 ### 1. Relational Database Fundamentals
-- **Core Concepts:** Tables, rows, columns, primary keys, foreign keys, composite keys, and constraints (`NOT NULL`, `UNIQUE`, `CHECK`, `DEFAULT`) `🟡 Open`
+- **Core Concepts:** Tables, rows, columns, primary keys, foreign keys, composite keys, and constraints (`NOT NULL`, `UNIQUE`, `CHECK`, `DEFAULT`) ([📝 045902](notes/sql-dbs/045902.md)) ([📝 045903](notes/sql-dbs/045903.md)) `🟡 Open`
 - **Schema Design & Normalization:** One-to-One, One-to-Many, Many-to-Many relationships; 1NF, 2NF, 3NF (and when to denormalize for analytics) `🟡 Open`
 - **SQL Dialects & Tools:** Understanding standard SQL vs. PostgreSQL, MySQL, SQLite, and Oracle SQL basics `🟡 Open`
 
@@ -18,7 +18,7 @@
 - **Views & Materialized Views:** Standard views for reusability vs. materialized views for precomputed analytics `🟡 Open`
 
 ### 4. Performance, Transactions & AI-Era Databases
-- **DML & DDL:** `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `CREATE TABLE`, `ALTER TABLE`, `DROP`, `TRUNCATE` `🟡 Open`
+- **DML & DDL:** `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `CREATE TABLE`, `ALTER TABLE`, `DROP`, `TRUNCATE` ([📝 045905](notes/sql-dbs/045905.md)) ([📝 045904](notes/sql-dbs/045904.md)) `🟡 Open`
 - **Indexing & Query Plans:** B-Tree indexes, composite indexes, reading `EXPLAIN` / `EXPLAIN ANALYZE` plans `🟡 Open`
 - **Transactions & ACID:** `COMMIT`, `ROLLBACK`, isolation levels, atomicity, consistency, isolation, durability `🟡 Open`
 - **Vector Databases (Prep for Step 8):** Why relational DBs differ from vector DBs (embeddings, similarity search, pgvector, ChromaDB, FAISS, Pinecone) `🟡 Open`
