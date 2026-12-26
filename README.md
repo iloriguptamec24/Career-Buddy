@@ -27,7 +27,31 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 <!-- DASHBOARD_END -->
 
 ## AI/ML Complete Roadmap (Click Any Box for Details)
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
+flowchart TB
+    Goal{"Choose Your 'Role'"}
+    Goal -->|Data Science| R1
+    Goal -->|AI Eng| R2
 
+    subgraph R1["<b>A. Foundations</b>"]
+        direction LR
+        S1["1. Python"] --- S2["2. OOPs"] --- S3["3. NumPy &<br/>Pandas"] --- S4["4. Matplotlib &<br/>Seaborn"]
+    end
+
+    subgraph R2["<b>B. Core & Modeling</b>"]
+        direction LR
+        S5["5. SQL &<br/>DBs"] --- S6["6. Deep Learning<br/>Sklearn/PyTorch"] --- S7["7. Machine<br/>Learning"] --- S8["8. Git &<br/>GitHub"]
+    end
+
+    subgraph R3["<b>C. GenAI & Advanced</b>"]
+        direction LR
+        S9["9. LLMs, RAG<br/>& Vector DBs"] --- S10["10. Agents, Evals,<br/>MCP & MLOps"]
+    end
+
+    R1 --- R2
+    R2 --- R3
+```
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
 flowchart TB
