@@ -26,7 +26,7 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 <!-- DASHBOARD_END -->
 ## AI/ML Complete Roadmap (Click Any Box for Details)
-
+![AI/ML Complete Roadmap](assets/roadmap.svg)
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
 flowchart TB
