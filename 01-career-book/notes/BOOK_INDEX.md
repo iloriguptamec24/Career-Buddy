@@ -1,3 +1,5 @@
+[🏠 README.md](../../README.md) &nbsp;|&nbsp; **📚 Read Handwritten Notes Book**
+
 # 📚 Career-Buddy Handwritten Notes Book
 
 Complete indexed notebook across all topics (pages `045800` – `055000`).

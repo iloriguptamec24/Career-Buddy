@@ -1,3 +1,5 @@
+[🏠 README.md](../../../README.md) &nbsp;|&nbsp; **📚 Read Handwritten Notes Book:** [📖 Open Master Book Index](../BOOK_INDEX.md) &nbsp;|&nbsp; [▶ Start Reading (Page 045902)](../sql-dbs/045902.md)
+
 # 📓 5. SQL & DBs — Handwritten Notebook
 
 [📚 Back to Master Book Index](../BOOK_INDEX.md) | [⬅ Back to Checklist](../../sql-dbs-details.md)

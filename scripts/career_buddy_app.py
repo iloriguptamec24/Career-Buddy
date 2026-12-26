@@ -674,6 +674,15 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
     topic_dir = NOTES_DIR / folder_name
     if not topic_dir.exists():
         return
+
+    all_pages_sorted = collect_all_book_pages()
+    first_code = all_pages_sorted[0]["code"] if all_pages_sorted else "045800"
+    first_rel = (
+        f"../{all_pages_sorted[0]['folder']}/{first_code}.md"
+        if all_pages_sorted
+        else "../BOOK_INDEX.md"
+    )
+
     pages = sorted(p for p in topic_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
     index_rows = []
     for i, page_path in enumerate(pages):
@@ -683,18 +692,36 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
         title = t_match.group(1).strip() if t_match else f"Page {page_code}"
         s_match = re.search(r"maps_to:\s*(.+)", text)
         subtopic = s_match.group(1).strip() if s_match else "General"
+
         prev_link = f"[⬅ {pages[i - 1].stem}]({pages[i - 1].name}) | " if i > 0 else ""
         next_link = f" | [{pages[i + 1].stem} ➡]({pages[i + 1].name})" if i < len(pages) - 1 else ""
         checklist_link = f" | [Checklist](../../{target_md_name})" if target_md_name else ""
-        nav_bar = f"{prev_link}[🏠 Topic Index](README.md) | [📚 Master Book](../BOOK_INDEX.md){checklist_link}{next_link}"
+
+        top_home_bar = (
+            f"[🏠 README.md](../../../README.md) &nbsp;|&nbsp; "
+            f"**📚 Read Handwritten Notes Book:** "
+            f"[📖 Open Master Book Index](../BOOK_INDEX.md) &nbsp;|&nbsp; "
+            f"[▶ Start Reading (Page {first_code})]({first_rel})"
+        )
+        nav_bar = (
+            f"{prev_link}[🏠 Topic Index](README.md) | "
+            f"[📚 Master Book](../BOOK_INDEX.md){checklist_link}{next_link}"
+        )
+
         page_path.write_text(
             f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {subtopic}\npage_number: {page_code}\n-->\n\n"
+            f"{top_home_bar}\n\n"
             f"# 📓 {title}\n\n{nav_bar}\n\n---\n\n![Page {page_code}](images/{page_code}.jpg)\n\n---\n\n{nav_bar}\n",
             encoding="utf-8",
         )
         index_rows.append(f"| [{page_code}]({page_code}.md) | {subtopic} | {title} |")
 
     readme_lines = [
+        f"[🏠 README.md](../../../README.md) &nbsp;|&nbsp; "
+        f"**📚 Read Handwritten Notes Book:** "
+        f"[📖 Open Master Book Index](../BOOK_INDEX.md) &nbsp;|&nbsp; "
+        f"[▶ Start Reading (Page {first_code})]({first_rel})",
+        "",
         f"# 📓 {topic_label} — Handwritten Notebook",
         "",
         "[📚 Back to Master Book Index](../BOOK_INDEX.md)"
@@ -710,6 +737,8 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
 def rebuild_all_books():
     NOTES_DIR.mkdir(parents=True, exist_ok=True)
     sections = [
+        "[🏠 README.md](../../README.md) &nbsp;|&nbsp; **📚 Read Handwritten Notes Book**",
+        "",
         "# 📚 Career-Buddy Handwritten Notes Book",
         "",
         "Complete indexed notebook across all topics (pages `045800` – `055000`).",
@@ -1188,12 +1217,30 @@ with tab_book:
         else:
             if "book_idx" not in st.session_state or st.session_state["book_idx"] >= len(all_pages):
                 st.session_state["book_idx"] = 0
+            if "reader_zoom" not in st.session_state:
+                st.session_state["reader_zoom"] = 100
 
-            rc1, rc2, rc3, rc4 = st.columns([2, 2, 1, 1])
-            spread_mode = rc1.radio("Layout", ["Single Page", "Two-Page Spread"], horizontal=True)
-            rotate_deg = rc2.selectbox("Rotate Scan", [0, 90, 180, 270], format_func=lambda d: f"{d}°")
-            img_width_pct = rc3.slider("Zoom %", 50, 100, 90, 10)
-            jump_sel = rc4.selectbox(
+            first_code = all_pages[0]["code"]
+            st.markdown(
+                f"🏠 **README.md** &nbsp;|&nbsp; **Read Handwritten Notes Book:** "
+                f"📖 Open Master Book Index &nbsp;|&nbsp; ▶ Start Reading (Page `{first_code}`)"
+            )
+
+            rc1, rc2, rc3, rc4, rc5, rc6 = st.columns([2.2, 1.2, 0.9, 0.9, 0.9, 1.2])
+            spread_mode = rc1.radio("Layout", ["Single Page", "2 Pages"], horizontal=True)
+            rotate_deg = rc2.selectbox("Rotate", [0, 90, 180, 270], format_func=lambda d: f"{d}°")
+
+            if rc3.button("➖ Zoom Out", use_container_width=True):
+                st.session_state["reader_zoom"] = max(40, st.session_state["reader_zoom"] - 15)
+                st.rerun()
+            if rc4.button("🔄 100%", use_container_width=True):
+                st.session_state["reader_zoom"] = 100
+                st.rerun()
+            if rc5.button("➕ Zoom In", use_container_width=True):
+                st.session_state["reader_zoom"] = min(250, st.session_state["reader_zoom"] + 15)
+                st.rerun()
+
+            jump_sel = rc6.selectbox(
                 "Go to #",
                 list(range(len(all_pages))),
                 index=st.session_state["book_idx"],
@@ -1203,8 +1250,11 @@ with tab_book:
                 st.session_state["book_idx"] = jump_sel
                 st.rerun()
 
+            img_width_pct = st.session_state["reader_zoom"]
+            st.caption(f"Current Zoom: **{img_width_pct}%**  •  Layout: **{spread_mode}**")
+
             idx = st.session_state["book_idx"]
-            step = 2 if spread_mode == "Two-Page Spread" else 1
+            step = 2 if spread_mode == "2 Pages" else 1
 
             n1, n2, n3, n4, n5 = st.columns([1, 1, 3, 1, 1])
             if n1.button("⏮ First", disabled=idx == 0, use_container_width=True):
@@ -1256,7 +1306,8 @@ with tab_book:
                     img = Image.open(p_info["img_path"])
                     if rotate_deg != 0:
                         img = img.rotate(-rotate_deg, expand=True)
-                    display_w = int(900 * (img_width_pct / 100))
+                    base_w = 560 if spread_mode == "2 Pages" else 880
+                    display_w = int(base_w * (img_width_pct / 100))
                     st.image(img, width=display_w)
                 else:
                     st.warning(f"Image file `{p_info['img_path']}` not found.")
@@ -1358,7 +1409,7 @@ with tab_book:
                     save_book_meta(book_meta)
                     st.success(f"Saved note for page `{p_info['code']}`.")
 
-            if spread_mode == "Two-Page Spread" and idx + 1 < len(all_pages):
+            if spread_mode == "2 Pages" and idx + 1 < len(all_pages):
                 left_col, right_col = st.columns(2)
                 with left_col:
                     render_single_page(all_pages[idx])
