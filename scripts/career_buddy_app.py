@@ -142,21 +142,23 @@ def update_line_status(md_path: Path, line_idx: int, new_status: str):
 
 def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
     rows = []
+    total_notes = int(df["Notes"].sum()) if "Notes" in df.columns else 0
     for _, r in df.iterrows():
         pct = int(r["Progress %"])
+        notes_count = int(r.get("Notes", 0))
         rows.append(
             f"| {r['#']} | [{r['Topic']}]({BOOKS_DIR.name}/{r['File']}) | {r['Total']} | "
-            f"{r['Open']} | {r['In Progress']} | {r['Done']} | "
+            f"{r['Open']} | {r['In Progress']} | {r['Done']} | {notes_count} | "
             f"`{make_progress_bar(pct)}` {pct}% |"
         )
     grand_total = sum(totals.values())
     overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
     table = "\n".join([
-        "| # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | Progress |",
-        "| :---: | :--- | :---: | :---: | :---: | :---: | :--- |",
+        "| # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | 📓 Notes | Progress |",
+        "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
         *rows,
         f"| - | **Total** | **{grand_total}** | **{totals['open']}** | "
-        f"**{totals['in_progress']}** | **{totals['done']}** | "
+        f"**{totals['in_progress']}** | **{totals['done']}** | **{total_notes}** | "
         f"`{make_progress_bar(overall_pct)}` **{overall_pct}%** |",
     ])
     readme = README_PATH.read_text(encoding="utf-8")
