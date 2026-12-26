@@ -18,8 +18,7 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 | 8 | [Git & GitHub](01-career-book/git-github-details.md) | 19 | 19 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 9 | [LLMs, RAG & Vector DBs](01-career-book/llms-rag-vectordbs-details.md) | 15 | 15 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 10 | [Agents, Evals, MCP & MLOps](01-career-book/agents-evals-mcp-mlops-details.md) | 22 | 22 | 0 | 0 | `░░░░░░░░░░` 0% |
-| - | [Ql Dbs](01-career-book/ql-dbs-details.md) | 18 | 18 | 0 | 0 | `░░░░░░░░░░` 0% |
-| - | **Total** | **172** | **164** | **1** | **7** | `░░░░░░░░░░` **4%** |
+| - | **Total** | **154** | **146** | **1** | **7** | `░░░░░░░░░░` **5%** |
 
 <!-- DASHBOARD_END -->
 
