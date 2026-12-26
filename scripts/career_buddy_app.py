@@ -1530,7 +1530,7 @@ with tab_book:
                         st.session_state[f"confirm_perm_{code}"] = False
                         st.rerun()
 
-# --- TAB 5: SYNC & REBUILD ---
+# --- TAB 5: SYNC & REBUILD -----
 with tab_sync:
     st.subheader("Maintenance & Git Sync")
     col_a, col_b = st.columns(2)
