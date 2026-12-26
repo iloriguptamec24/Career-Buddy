@@ -26,7 +26,18 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 <!-- DASHBOARD_END -->
 ## AI/ML Complete Roadmap (Click Any Box for Details)
+
 ![AI/ML Complete Roadmap](assets/roadmap.svg)
+
+| Stage | Topics |
+| :--- | :--- |
+| **A. Foundations** | [1. Python](01-career-book/python-details.md) • [2. OOPs](01-career-book/oops-details.md) • [3. NumPy & Pandas](01-career-book/numpy-pandas-details.md) • [4. Matplotlib & Seaborn](01-career-book/matplotlib-seaborn-details.md) |
+| **B. Core & Modeling** | [5. SQL & DBs](01-career-book/sql-dbs-details.md) • [6. Deep Learning (PyTorch)](01-career-book/ml-dl-details.md) • [7. Machine Learning](01-career-book/machine-learning-details.md) • [8. Git & GitHub](01-career-book/git-github-details.md) |
+| **C. GenAI & Advanced** | [9. LLMs, RAG & Vector DBs](01-career-book/llms-rag-vectordbs-details.md) • [10. Agents, Evals, MCP & MLOps](01-career-book/agents-evals-mcp-mlops-details.md) |
+
+<details>
+<summary>🔀 View Interactive Mermaid Diagram (GitHub Only)</summary>
+
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'fontSize': '12px' }, 'flowchart': { 'nodeSpacing': 18, 'rankSpacing': 26, 'padding': 6, 'wrappingWidth': 120 }}}%%
 flowchart TB
@@ -53,14 +64,16 @@ flowchart TB
     R2 --- R3
 
     %% Clickable GitHub Links
-    click S1 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/python-details.md" "Open Python Topics"
-    click S2 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/oops-details.md" "Open OOPs Topics"
-    click S3 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/numpy-pandas-details.md" "Open NumPy & Pandas Topics"
-    click S4 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/matplotlib-seaborn-details.md" "Open Matplotlib & Seaborn Topics"
-    click S5 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/sql-dbs-details.md" "Open SQL & DBs Topics"
-    click S6 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/ml-dl-details.md" "Open ML & DL Topics"
-    click S7 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/machine-learning-details.md" "Open Machine Learning Topics"
-    click S8 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/git-github-details.md" "Open Git & GitHub Topics"
-    click S9 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/llms-rag-vectordbs-details.md" "Open LLMs, RAG & Vector DBs Topics"
-    click S10 "https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/agents-evals-mcp-mlops-details.md" "Open Agents, Evals, MCP & MLOps Topics"
+    click S1 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/python-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/python-details.md)" "Open Python Topics"
+    click S2 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/oops-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/oops-details.md)" "Open OOPs Topics"
+    click S3 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/numpy-pandas-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/numpy-pandas-details.md)" "Open NumPy & Pandas Topics"
+    click S4 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/matplotlib-seaborn-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/matplotlib-seaborn-details.md)" "Open Matplotlib & Seaborn Topics"
+    click S5 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/sql-dbs-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/sql-dbs-details.md)" "Open SQL & DBs Topics"
+    click S6 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/ml-dl-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/ml-dl-details.md)" "Open ML & DL Topics"
+    click S7 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/machine-learning-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/machine-learning-details.md)" "Open Machine Learning Topics"
+    click S8 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/git-github-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/git-github-details.md)" "Open Git & GitHub Topics"
+    click S9 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/llms-rag-vectordbs-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/llms-rag-vectordbs-details.md)" "Open LLMs, RAG & Vector DBs Topics"
+    click S10 "[https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/agents-evals-mcp-mlops-details.md](https://github.com/iloriguptamec24/Career-Buddy/blob/main/01-career-book/agents-evals-mcp-mlops-details.md)" "Open Agents, Evals, MCP & MLOps Topics"
 ```
+
+</details>
