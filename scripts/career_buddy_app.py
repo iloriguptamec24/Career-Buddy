@@ -142,7 +142,7 @@ def update_line_status(md_path: Path, line_idx: int, new_status: str):
 
 def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
     rows = []
-    total_notes = int(df["Notes"].sum()) if "Notes" in df.columns else 0
+    total_notes = int(df["Notes"].sum()) if not df.empty and "Notes" in df.columns else 0
     for _, r in df.iterrows():
         pct = int(r["Progress %"])
         notes_count = int(r.get("Notes", 0))
@@ -167,7 +167,7 @@ def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
         "> **📚 Read Handwritten Notes Book:** "
         f"[📖 Open Master Book Index]({BOOKS_DIR.name}/notes/BOOK_INDEX.md) "
         f"&nbsp;|&nbsp; {first_page_link} "
-        f"&nbsp;|&nbsp; **{total_notes} page(s)**",
+        f"&nbsp;|&nbsp; **{len(all_pages)} page(s)**",
         "",
     ])
 
@@ -180,7 +180,7 @@ def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
         f"`{make_progress_bar(overall_pct)}` **{overall_pct}%** |",
     ])
 
-    readme = README_PATH.read_text(encoding="utf-8")
+    readme = README_PATH.read_text(encoding="utf-8") if README_PATH.exists() else "# Career-Buddy\n"
     pattern = re.compile(rf"{re.escape(START_MARKER)}.*?{re.escape(END_MARKER)}", re.DOTALL)
     replacement = f"{START_MARKER}\n\n{book_banner}\n{table}\n\n{END_MARKER}"
     updated = (
@@ -770,6 +770,11 @@ def rebuild_all_books():
             sections.append(f"| `{code}` | {label} | [View Page]({rel_path}) |")
     (NOTES_DIR / "BOOK_INDEX.md").write_text("\n".join(sections) + "\n", encoding="utf-8")
 
+    # Always keep README.md Book banner & live page count in sync
+    if README_PATH.exists():
+        df_cur, totals_cur = scan_progress()
+        sync_readme_dashboard(df_cur, totals_cur)
+
 
 # ---------- UI ----------
 st.set_page_config(page_title="Career-Buddy Hub", page_icon="📚", layout="wide")
@@ -975,7 +980,6 @@ with tab_upload:
                             f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {selected_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {final_title_input}\n",
                             encoding="utf-8",
                         )
-                        rebuild_all_books()
                         if checklist_path:
                             inject_link_into_checklist(
                                 checklist_path,
@@ -983,7 +987,8 @@ with tab_upload:
                                 page_code_input,
                                 page_path.relative_to(BOOKS_DIR).as_posix(),
                             )
-                        st.success(f"Saved `{img_path.name}` ({img_path.stat().st_size / 1024:.0f} KB) and rebuilt book index!")
+                        rebuild_all_books()
+                        st.success(f"Saved `{img_path.name}` ({img_path.stat().st_size / 1024:.0f} KB), rebuilt book index & updated `README.md`!")
 
         # -------- BULK UPLOAD MODE --------
         else:
@@ -1085,7 +1090,7 @@ with tab_upload:
 
                 if saved_count > 0:
                     rebuild_all_books()
-                    st.success(f"Successfully saved **{saved_count}** page(s) and rebuilt book index!")
+                    st.success(f"Successfully saved **{saved_count}** page(s), rebuilt book index & updated `README.md`!")
                 if skipped:
                     st.warning("Skipped files:\n" + "\n".join(f"- {s}" for s in skipped))
 
@@ -1222,8 +1227,9 @@ with tab_book:
 
             first_code = all_pages[0]["code"]
             st.markdown(
-                f"🏠 **README.md** &nbsp;|&nbsp; **Read Handwritten Notes Book:** "
-                f"📖 Open Master Book Index &nbsp;|&nbsp; ▶ Start Reading (Page `{first_code}`)"
+                f"🏠 **README.md** &nbsp;|&nbsp; **📚 Read Handwritten Notes Book:** "
+                f"📖 Open Master Book Index &nbsp;|&nbsp; ▶ Start Reading (Page `{first_code}`) "
+                f"&nbsp;|&nbsp; **{len(all_pages)} page(s)**"
             )
 
             rc1, rc2, rc3, rc4, rc5, rc6 = st.columns([2.2, 1.2, 0.9, 0.9, 0.9, 1.2])
@@ -1530,7 +1536,7 @@ with tab_book:
                         st.session_state[f"confirm_perm_{code}"] = False
                         st.rerun()
 
-# --- TAB 5: SYNC & REBUILD -----
+# --- TAB 5: SYNC & REBUILD ---
 with tab_sync:
     st.subheader("Maintenance & Git Sync")
     col_a, col_b = st.columns(2)
@@ -1539,7 +1545,7 @@ with tab_sync:
         st.success("`README.md` progress dashboard updated!")
     if col_b.button("Rebuild Master Book & Topic Indexes"):
         rebuild_all_books()
-        st.success("`BOOK_INDEX.md` and all topic `README.md` indexes rebuilt!")
+        st.success("`BOOK_INDEX.md`, all topic `README.md` indexes, and `README.md` banner rebuilt!")
 
     st.divider()
     st.subheader("Local Git Status")
