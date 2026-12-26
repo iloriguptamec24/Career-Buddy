@@ -151,8 +151,26 @@ def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
             f"{r['Open']} | {r['In Progress']} | {r['Done']} | {notes_count} | "
             f"`{make_progress_bar(pct)}` {pct}% |"
         )
+
     grand_total = sum(totals.values())
     overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
+
+    all_pages = collect_all_book_pages()
+    first_page_link = (
+        f"[▶ Start Reading (Page {all_pages[0]['code']})]"
+        f"({all_pages[0]['md_path'].as_posix()})"
+        if all_pages
+        else "*No notes uploaded yet*"
+    )
+
+    book_banner = "\n".join([
+        "> **📚 Read Handwritten Notes Book:** "
+        f"[📖 Open Master Book Index]({BOOKS_DIR.name}/notes/BOOK_INDEX.md) "
+        f"&nbsp;|&nbsp; {first_page_link} "
+        f"&nbsp;|&nbsp; **{total_notes} page(s)**",
+        "",
+    ])
+
     table = "\n".join([
         "| # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | 📓 Notes | Progress |",
         "| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
@@ -161,9 +179,10 @@ def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
         f"**{totals['in_progress']}** | **{totals['done']}** | **{total_notes}** | "
         f"`{make_progress_bar(overall_pct)}` **{overall_pct}%** |",
     ])
+
     readme = README_PATH.read_text(encoding="utf-8")
     pattern = re.compile(rf"{re.escape(START_MARKER)}.*?{re.escape(END_MARKER)}", re.DOTALL)
-    replacement = f"{START_MARKER}\n\n{table}\n\n{END_MARKER}"
+    replacement = f"{START_MARKER}\n\n{book_banner}\n{table}\n\n{END_MARKER}"
     updated = (
         pattern.sub(replacement, readme)
         if pattern.search(readme)
@@ -1356,7 +1375,6 @@ with tab_book:
         else:
             st.caption(f"Pages are automatically permanently deleted after **{TRASH_RETENTION_DAYS} days**.")
 
-            # Top action bar: Select All, Bulk Recover, Bulk Delete, Empty Trash
             sorted_codes = sorted(trash_items.keys())
             tb1, tb2, tb3, tb4 = st.columns([1.4, 1.8, 1.8, 1.8])
             select_all = tb1.checkbox("Select All", key="trash_select_all")
@@ -1391,7 +1409,6 @@ with tab_book:
             if tb4.button("🧹 Empty Trash", use_container_width=True):
                 st.session_state["confirm_empty_trash"] = True
 
-            # Reconfirmation for Bulk Permanent Delete
             if st.session_state.get("confirm_trash_bulk_del"):
                 st.error(
                     f"Permanently delete **{len(selected_codes)}** selected page(s)? This cannot be undone."
@@ -1408,7 +1425,6 @@ with tab_book:
                     st.session_state["confirm_trash_bulk_del"] = False
                     st.rerun()
 
-            # Reconfirmation for Empty Trash
             if st.session_state.get("confirm_empty_trash"):
                 st.error(
                     f"Permanently delete **ALL {len(trash_items)}** page(s) in Trash? This cannot be undone."
@@ -1427,7 +1443,6 @@ with tab_book:
 
             st.divider()
 
-            # Individual rows with checkbox
             for code in sorted_codes:
                 entry = trash_items[code]
                 days_left = days_remaining_in_trash(entry["deleted_at"])

@@ -7,6 +7,8 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 <!-- DASHBOARD_START -->
 
+> **📚 Read Handwritten Notes Book:** [📖 Open Master Book Index](01-career-book/notes/BOOK_INDEX.md) &nbsp;|&nbsp; [▶ Start Reading (Page 045902)](01-career-book/notes/sql-dbs/045902.md) &nbsp;|&nbsp; **37 page(s)**
+
 | # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | 📓 Notes | Progress |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | 1 | [Python](01-career-book/python-details.md) | 14 | 6 | 1 | 7 | 0 | `█████░░░░░` 50% |
