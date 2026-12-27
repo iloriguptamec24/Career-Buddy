@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -20,6 +22,7 @@ BOOKMARKS_FILE = NOTES_DIR / "bookmarks.json"
 TRASH_DIR = NOTES_DIR / ".trash"
 TRASH_META_FILE = TRASH_DIR / "trash.json"
 TRASH_RETENTION_DAYS = 30
+REQUIRED_PWD_LEN = 15
 
 START_MARKER = "<!-- DASHBOARD_START -->"
 END_MARKER = "<!-- DASHBOARD_END -->"
@@ -50,6 +53,51 @@ STATUS_PATTERNS = {
     "in_progress": re.compile(r"🔵\s*In Progress", re.IGNORECASE),
     "done": re.compile(r"🟢\s*Done", re.IGNORECASE),
 }
+
+
+# ---------- ADMIN AUTH HELPERS ----------
+def verify_admin_password(password: str) -> bool:
+    if len(password) != REQUIRED_PWD_LEN:
+        return False
+    try:
+        salt = st.secrets["ADMIN_PWD_SALT"]
+        expected_hash = st.secrets["ADMIN_PWD_HASH"]
+    except KeyError:
+        st.error("Missing `ADMIN_PWD_SALT` or `ADMIN_PWD_HASH` in `.streamlit/secrets.toml`.")
+        return False
+    except Exception:
+        st.error("Could not load `.streamlit/secrets.toml`. Create it with `ADMIN_PWD_SALT` and `ADMIN_PWD_HASH`.")
+        return False
+    candidate_hash = hashlib.sha256((salt + password).encode("utf-8")).hexdigest()
+    return hmac.compare_digest(candidate_hash, expected_hash)
+
+
+def is_admin_unlocked() -> bool:
+    return bool(st.session_state.get("admin_unlocked", False))
+
+
+def render_admin_sidebar():
+    with st.sidebar:
+        st.header("🔒 Admin Access")
+        if is_admin_unlocked():
+            st.success("Editing **Unlocked**")
+            if st.button("Lock Editing", use_container_width=True):
+                st.session_state["admin_unlocked"] = False
+                st.rerun()
+        else:
+            st.caption("Enter the 15-character password to enable editing features.")
+            pwd_input = st.text_input(
+                "Admin Password (15 chars)",
+                type="password",
+                max_chars=REQUIRED_PWD_LEN,
+                key="sidebar_admin_pwd",
+            )
+            if st.button("Unlock Editing", type="primary", use_container_width=True):
+                if verify_admin_password(pwd_input):
+                    st.session_state["admin_unlocked"] = True
+                    st.rerun()
+                else:
+                    st.error("Invalid password (must be your exact 15-character password).")
 
 
 # ---------- PROGRESS & CHECKLIST HELPERS ----------
@@ -834,6 +882,8 @@ def rebuild_all_books():
 # ---------- UI ----------
 st.set_page_config(page_title="Career-Buddy Hub", page_icon="📚", layout="wide")
 st.title("📚 Career-Buddy Control Center")
+render_admin_sidebar()
+unlocked = is_admin_unlocked()
 
 tab_dash, tab_check, tab_upload, tab_book, tab_sync = st.tabs([
     "📊 Progress Dashboard",
@@ -847,7 +897,7 @@ df, totals = scan_progress()
 grand_total = sum(totals.values())
 overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
 
-# --- TAB 1: PROGRESS DASHBOARD ---
+# --- TAB 1: PROGRESS DASHBOARD (Read-Only) ---
 with tab_dash:
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Total Items", grand_total)
@@ -864,7 +914,7 @@ with tab_dash:
     else:
         st.info("No checklist files found inside `01-career-book/`.")
 
-# --- TAB 2: CHECKLIST EDITOR ---
+# --- TAB 2: CHECKLIST EDITOR (Edit Guarded) ---
 with tab_check:
     topic_choice = st.selectbox("Choose Topic", [f"{n}. {t}" for _, n, t, _ in TOPIC_ORDER], key="chk_topic")
     selected_num = int(topic_choice.split(".")[0])
@@ -874,177 +924,301 @@ with tab_check:
     status_filter = st.multiselect("Filter by Status", STATUS_OPTIONS, default=STATUS_OPTIONS)
     items = [it for it in get_checklist_items(md_path) if it["status"] in status_filter]
 
-    st.caption(f"Editing `{md_path}` — showing {len(items)} item(s)")
+    if not unlocked:
+        st.info("🔒 Read-only mode. Enter the 15-character admin password in the sidebar to edit checklist statuses.")
+
+    st.caption(f"Viewing `{md_path}` — showing {len(items)} item(s)")
     for it in items:
-        col_t, col_s, col_b = st.columns([5, 2, 1])
-        col_t.markdown(it["raw"])
-        new_st = col_s.selectbox(
-            "Status",
-            STATUS_OPTIONS,
-            index=STATUS_OPTIONS.index(it["status"]),
-            key=f"st_{filename}_{it['line_idx']}",
-            label_visibility="collapsed",
-        )
-        if col_b.button("Save", key=f"sv_{filename}_{it['line_idx']}"):
-            update_line_status(md_path, it["line_idx"], new_st)
-            st.success(f"Updated **{it['title']}** → {new_st}")
-            st.rerun()
-
-# --- TAB 3: UPLOAD NOTES (SINGLE & BULK) ---
-with tab_upload:
-    selected_topic_label = st.selectbox("Select Topic", list(TOPICS_DROPDOWN.keys()), index=0, key="up_topic")
-    target_md_name, folder_name = TOPICS_DROPDOWN[selected_topic_label]
-    checklist_path = BOOKS_DIR / target_md_name if target_md_name else None
-
-    subtopics = [it["title"] for it in get_checklist_items(checklist_path)] if checklist_path else ["General / Unmapped"]
-    selected_subtopic = st.selectbox("Default Sub-topic (auto-updated after scan if Gemini key is set)", subtopics or ["General / Unmapped"])
-    custom_title = st.text_input("Default Page Title (used when page number is detected)", value=selected_subtopic)
-
-    with st.expander("Readability, Resize & Size Optimization Settings", expanded=True):
-        clean_mode = st.selectbox(
-            "Cleaning Mode",
-            [
-                "Original Quality (No Editing)",
-                "B&W Crisp Scan (Best for Ink)",
-                "White Background (Keep Pen Colors)",
-                "Grayscale Enhance",
-            ],
-            index=0,
-        )
-        r1, r2, r3 = st.columns(3)
-        max_width = r1.slider("Max Width (px) — Applies to All Modes", 800, 2200, 1600, 100)
-        quality = r2.slider("Starting JPEG Quality", 65, 95, 82, 1)
-        target_kb = r3.slider("Target Max Size (KB)", 80, 500, 180, 10)
-
-        if clean_mode == "Original Quality (No Editing)":
-            st.caption("Keeps original colors/lighting with **zero filters**, while resizing and optimizing for minimum file size.")
-            denoise_strength, contrast, sharpness = 0, 1.0, 1.0
+        if unlocked:
+            col_t, col_s, col_b = st.columns([5, 2, 1])
+            col_t.markdown(it["raw"])
+            new_st = col_s.selectbox(
+                "Status",
+                STATUS_OPTIONS,
+                index=STATUS_OPTIONS.index(it["status"]),
+                key=f"st_{filename}_{it['line_idx']}",
+                label_visibility="collapsed",
+            )
+            if col_b.button("Save", key=f"sv_{filename}_{it['line_idx']}"):
+                update_line_status(md_path, it["line_idx"], new_st)
+                st.success(f"Updated **{it['title']}** → {new_st}")
+                st.rerun()
         else:
-            col1, col2, col3 = st.columns(3)
-            denoise_strength = col1.slider("Paper Grain Removal (Denoise)", 0, 20, 8, 1)
-            contrast = col2.slider("Contrast Boost", 1.0, 2.0, 1.45, 0.05)
-            sharpness = col3.slider("Sharpness Boost", 1.0, 2.5, 1.6, 0.1)
+            st.markdown(it["raw"])
 
-    st.subheader("Select Scan Area for Page Number")
-    preset = st.radio(
-        "Quick Region Preset",
-        ["Top Strip (~3 cm)", "Top Right Corner", "Top Left Corner", "Custom Box"],
-        horizontal=True,
-    )
-
-    if preset == "Top Strip (~3 cm)":
-        default_x, default_y = (0, 100), (0, 12)
-    elif preset == "Top Right Corner":
-        default_x, default_y = (60, 100), (0, 18)
-    elif preset == "Top Left Corner":
-        default_x, default_y = (0, 40), (0, 18)
+# --- TAB 3: UPLOAD NOTES (Edit Guarded) ---
+with tab_upload:
+    if not unlocked:
+        st.warning("🔒 Read-only mode. Enter the 15-character admin password in the sidebar to upload or scan notes.")
     else:
-        default_x, default_y = (0, 100), (0, 15)
+        selected_topic_label = st.selectbox("Select Topic", list(TOPICS_DROPDOWN.keys()), index=0, key="up_topic")
+        target_md_name, folder_name = TOPICS_DROPDOWN[selected_topic_label]
+        checklist_path = BOOKS_DIR / target_md_name if target_md_name else None
 
-    sc1, sc2 = st.columns(2)
-    x_range = sc1.slider("Horizontal Range (%)", 0, 100, default_x, 1)
-    y_range = sc2.slider("Vertical Range (%)", 0, 100, default_y, 1)
-    box_pct = (x_range[0], y_range[0], x_range[1], y_range[1])
+        subtopics = [it["title"] for it in get_checklist_items(checklist_path)] if checklist_path else ["General / Unmapped"]
+        selected_subtopic = st.selectbox("Default Sub-topic (auto-updated after scan if Gemini key is set)", subtopics or ["General / Unmapped"])
+        custom_title = st.text_input("Default Page Title (used when page number is detected)", value=selected_subtopic)
 
-    uploaded_files = st.file_uploader(
-        "Upload Handwritten Note Image(s) — Select 1 or Multiple for Bulk Upload",
-        type=["jpg", "jpeg", "png", "webp"],
-        accept_multiple_files=True,
-    )
+        with st.expander("Readability, Resize & Size Optimization Settings", expanded=True):
+            clean_mode = st.selectbox(
+                "Cleaning Mode",
+                [
+                    "Original Quality (No Editing)",
+                    "B&W Crisp Scan (Best for Ink)",
+                    "White Background (Keep Pen Colors)",
+                    "Grayscale Enhance",
+                ],
+                index=0,
+            )
+            r1, r2, r3 = st.columns(3)
+            max_width = r1.slider("Max Width (px) — Applies to All Modes", 800, 2200, 1600, 100)
+            quality = r2.slider("Starting JPEG Quality", 65, 95, 82, 1)
+            target_kb = r3.slider("Target Max Size (KB)", 80, 500, 180, 10)
 
-    if uploaded_files:
-        # -------- SINGLE FILE MODE --------
-        if len(uploaded_files) == 1:
-            uploaded_file = uploaded_files[0]
-            fallback_name = clean_filename_label(uploaded_file.name)
-            cache_key = f"{uploaded_file.name}_{box_pct}_{selected_topic_label}"
-            scan_clicked = st.button("🔍 Scan Selected Area & Suggest Sub-topic")
+            if clean_mode == "Original Quality (No Editing)":
+                st.caption("Keeps original colors/lighting with **zero filters**, while resizing and optimizing for minimum file size.")
+                denoise_strength, contrast, sharpness = 0, 1.0, 1.0
+            else:
+                col1, col2, col3 = st.columns(3)
+                denoise_strength = col1.slider("Paper Grain Removal (Denoise)", 0, 20, 8, 1)
+                contrast = col2.slider("Contrast Boost", 1.0, 2.0, 1.45, 0.05)
+                sharpness = col3.slider("Sharpness Boost", 1.0, 2.5, 1.6, 0.1)
 
-            if st.session_state.get("last_up_key") != cache_key or scan_clicked:
-                with st.spinner("Scanning page number & suggesting sub-topic..."):
-                    det = detect_page_number_from_box(uploaded_file, box_pct=box_pct)
-                    sub_sug = suggest_subtopic_from_image(
-                        uploaded_file, selected_topic_label, subtopics
+        st.subheader("Select Scan Area for Page Number")
+        preset = st.radio(
+            "Quick Region Preset",
+            ["Top Strip (~3 cm)", "Top Right Corner", "Top Left Corner", "Custom Box"],
+            horizontal=True,
+        )
+
+        if preset == "Top Strip (~3 cm)":
+            default_x, default_y = (0, 100), (0, 12)
+        elif preset == "Top Right Corner":
+            default_x, default_y = (60, 100), (0, 18)
+        elif preset == "Top Left Corner":
+            default_x, default_y = (0, 40), (0, 18)
+        else:
+            default_x, default_y = (0, 100), (0, 15)
+
+        sc1, sc2 = st.columns(2)
+        x_range = sc1.slider("Horizontal Range (%)", 0, 100, default_x, 1)
+        y_range = sc2.slider("Vertical Range (%)", 0, 100, default_y, 1)
+        box_pct = (x_range[0], y_range[0], x_range[1], y_range[1])
+
+        uploaded_files = st.file_uploader(
+            "Upload Handwritten Note Image(s) — Select 1 or Multiple for Bulk Upload",
+            type=["jpg", "jpeg", "png", "webp"],
+            accept_multiple_files=True,
+        )
+
+        if uploaded_files:
+            # -------- SINGLE FILE MODE --------
+            if len(uploaded_files) == 1:
+                uploaded_file = uploaded_files[0]
+                fallback_name = clean_filename_label(uploaded_file.name)
+                cache_key = f"{uploaded_file.name}_{box_pct}_{selected_topic_label}"
+                scan_clicked = st.button("🔍 Scan Selected Area & Suggest Sub-topic")
+
+                if st.session_state.get("last_up_key") != cache_key or scan_clicked:
+                    with st.spinner("Scanning page number & suggesting sub-topic..."):
+                        det = detect_page_number_from_box(uploaded_file, box_pct=box_pct)
+                        sub_sug = suggest_subtopic_from_image(
+                            uploaded_file, selected_topic_label, subtopics
+                        )
+                    st.session_state["last_up_key"] = cache_key
+                    st.session_state["det_info"] = det
+                    st.session_state["det_page"] = det["page"] or fallback_name
+                    st.session_state["sub_sug"] = sub_sug
+
+                det = st.session_state.get("det_info", {})
+                sub_sug = st.session_state.get("sub_sug", {})
+
+                pv1, pv2 = st.columns([1, 1])
+                if det.get("overlay") is not None:
+                    pv1.caption("Selected Region (Red Box)")
+                    pv1.image(det["overlay"], use_container_width=True)
+                if det.get("preview") is not None:
+                    pv2.caption("Cleaned Crop Sent to Reader")
+                    pv2.image(det["preview"], use_container_width=True)
+
+                if det.get("page"):
+                    st.success(
+                        f"Detected **`{det['page']}`** via **{det['method']}** "
+                        f"(confidence: `{det['confidence']}`, raw text: `{det['raw_text']}`)"
                     )
-                st.session_state["last_up_key"] = cache_key
-                st.session_state["det_info"] = det
-                st.session_state["det_page"] = det["page"] or fallback_name
-                st.session_state["sub_sug"] = sub_sug
-
-            det = st.session_state.get("det_info", {})
-            sub_sug = st.session_state.get("sub_sug", {})
-
-            pv1, pv2 = st.columns([1, 1])
-            if det.get("overlay") is not None:
-                pv1.caption("Selected Region (Red Box)")
-                pv1.image(det["overlay"], use_container_width=True)
-            if det.get("preview") is not None:
-                pv2.caption("Cleaned Crop Sent to Reader")
-                pv2.image(det["preview"], use_container_width=True)
-
-            if det.get("page"):
-                st.success(
-                    f"Detected **`{det['page']}`** via **{det['method']}** "
-                    f"(confidence: `{det['confidence']}`, raw text: `{det['raw_text']}`)"
-                )
-                default_page_val = det["page"]
-                default_title_val = custom_title
-            else:
-                st.warning(
-                    f"Page number could not be read from image. Showing cleaned filename: **`{fallback_name}`**. "
-                    "Please enter the 6-digit page number (`045800–055000`) below."
-                )
-                default_page_val = fallback_name
-                default_title_val = fallback_name
-
-            if sub_sug.get("subtopic"):
-                st.info(
-                    f"Suggested Sub-topic: **`{sub_sug['subtopic']}`** "
-                    f"(confidence: `{sub_sug.get('confidence', 'medium')}`)"
-                )
-                sug_idx = subtopics.index(sub_sug["subtopic"]) if sub_sug["subtopic"] in subtopics else 0
-                final_subtopic = st.selectbox(
-                    "Confirm Sub-topic",
-                    subtopics,
-                    index=sug_idx,
-                    key="confirm_sub_single",
-                )
-                if sub_sug.get("title"):
-                    default_title_val = sub_sug["title"]
-            else:
-                final_subtopic = selected_subtopic
-
-            page_code_input = st.text_input(
-                "Confirm Page Number (045800 – 055000)",
-                value=st.session_state.get("det_page", default_page_val),
-            ).strip()
-            final_title_input = st.text_input("Page Title to Save", value=default_title_val).strip() or custom_title
-
-            if st.button("Save & Update Book", type="primary"):
-                if not re.fullmatch(r"\d{6}", page_code_input) or not (MIN_PAGE <= int(page_code_input) <= MAX_PAGE):
-                    st.error("Page number must be 6 digits between **045800** and **055000**.")
+                    default_page_val = det["page"]
+                    default_title_val = custom_title
                 else:
-                    existing = find_existing_page(page_code_input)
-                    if existing:
-                        if existing.get("in_trash"):
-                            st.error(
-                                f"Page **`{page_code_input}`** is currently in **Trash / Recycle Bin**. "
-                                "Recover or permanently delete it from **Book Viewer & Index → Trash** first."
-                            )
-                        else:
-                            st.error(
-                                f"Duplicate page number blocked: **`{page_code_input}`** already exists "
-                                f"under **{existing['topic']}** (`{existing['subtopic']}`)."
-                            )
+                    st.warning(
+                        f"Page number could not be read from image. Showing cleaned filename: **`{fallback_name}`**. "
+                        "Please enter the 6-digit page number (`045800–055000`) below."
+                    )
+                    default_page_val = fallback_name
+                    default_title_val = fallback_name
+
+                if sub_sug.get("subtopic"):
+                    st.info(
+                        f"Suggested Sub-topic: **`{sub_sug['subtopic']}`** "
+                        f"(confidence: `{sub_sug.get('confidence', 'medium')}`)"
+                    )
+                    sug_idx = subtopics.index(sub_sug["subtopic"]) if sub_sug["subtopic"] in subtopics else 0
+                    final_subtopic = st.selectbox(
+                        "Confirm Sub-topic",
+                        subtopics,
+                        index=sug_idx,
+                        key="confirm_sub_single",
+                    )
+                    if sub_sug.get("title"):
+                        default_title_val = sub_sug["title"]
+                else:
+                    final_subtopic = selected_subtopic
+
+                page_code_input = st.text_input(
+                    "Confirm Page Number (045800 – 055000)",
+                    value=st.session_state.get("det_page", default_page_val),
+                ).strip()
+                final_title_input = st.text_input("Page Title to Save", value=default_title_val).strip() or custom_title
+
+                if st.button("Save & Update Book", type="primary"):
+                    if not re.fullmatch(r"\d{6}", page_code_input) or not (MIN_PAGE <= int(page_code_input) <= MAX_PAGE):
+                        st.error("Page number must be 6 digits between **045800** and **055000**.")
                     else:
-                        topic_dir = NOTES_DIR / folder_name
-                        images_dir = topic_dir / "images"
-                        images_dir.mkdir(parents=True, exist_ok=True)
-                        img_path = images_dir / f"{page_code_input}.jpg"
-                        page_path = topic_dir / f"{page_code_input}.md"
+                        existing = find_existing_page(page_code_input)
+                        if existing:
+                            if existing.get("in_trash"):
+                                st.error(
+                                    f"Page **`{page_code_input}`** is currently in **Trash / Recycle Bin**. "
+                                    "Recover or permanently delete it from **Book Viewer & Index → Trash** first."
+                                )
+                            else:
+                                st.error(
+                                    f"Duplicate page number blocked: **`{page_code_input}`** already exists "
+                                    f"under **{existing['topic']}** (`{existing['subtopic']}`)."
+                                )
+                        else:
+                            topic_dir = NOTES_DIR / folder_name
+                            images_dir = topic_dir / "images"
+                            images_dir.mkdir(parents=True, exist_ok=True)
+                            img_path = images_dir / f"{page_code_input}.jpg"
+                            page_path = topic_dir / f"{page_code_input}.md"
+
+                            enhance_and_compress(
+                                uploaded_file,
+                                img_path,
+                                max_width=max_width,
+                                quality=quality,
+                                clean_mode=clean_mode,
+                                denoise_strength=denoise_strength,
+                                contrast=contrast,
+                                sharpness=sharpness,
+                                target_kb=target_kb,
+                            )
+                            page_path.write_text(
+                                f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {final_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {final_title_input}\n",
+                                encoding="utf-8",
+                            )
+                            if checklist_path:
+                                inject_link_into_checklist(
+                                    checklist_path,
+                                    final_subtopic,
+                                    page_code_input,
+                                    page_path.relative_to(BOOKS_DIR).as_posix(),
+                                )
+                            rebuild_all_books()
+                            st.success(f"Saved `{img_path.name}` ({img_path.stat().st_size / 1024:.0f} KB), rebuilt book index & updated `README.md`!")
+
+            # -------- BULK UPLOAD MODE --------
+            else:
+                st.info(f"Bulk upload mode: **{len(uploaded_files)} files** selected.")
+                bulk_scan_clicked = st.button("🔍 Scan All Selected Files (Page # + Sub-topic)")
+                bulk_cache = st.session_state.setdefault("bulk_det_cache", {})
+
+                if bulk_scan_clicked:
+                    prog = st.progress(0.0, text="Scanning uploaded pages...")
+                    for i, uf in enumerate(uploaded_files):
+                        b_key = f"{uf.name}_{uf.size}_{box_pct}_{selected_topic_label}"
+                        if b_key not in bulk_cache:
+                            bulk_cache[b_key] = detect_page_number_from_box(uf, box_pct=box_pct)
+                            bulk_cache[f"{b_key}_sub"] = suggest_subtopic_from_image(
+                                uf, selected_topic_label, subtopics
+                            )
+                        prog.progress((i + 1) / len(uploaded_files), text=f"Scanned {i + 1}/{len(uploaded_files)}: {uf.name}")
+                    prog.empty()
+
+                st.markdown("#### Review & Confirm Each File Before Saving")
+                bulk_entries = []
+                for idx_f, uf in enumerate(uploaded_files):
+                    b_key = f"{uf.name}_{uf.size}_{box_pct}_{selected_topic_label}"
+                    det = bulk_cache.get(b_key, {})
+                    sub_sug = bulk_cache.get(f"{b_key}_sub", {})
+                    fallback_name = clean_filename_label(uf.name)
+                    detected_code = det.get("page")
+
+                    bc1, bc2, bc3, bc4 = st.columns([2.2, 1.4, 2.2, 2.2])
+                    if detected_code:
+                        bc1.markdown(f"✅ **`{uf.name}`**  \nDetected: `{detected_code}`")
+                        init_page = detected_code
+                        init_title = sub_sug.get("title") or custom_title
+                    else:
+                        bc1.markdown(f"⚠️ **`{fallback_name}`**  \n*(page # not read — filename shown)*")
+                        init_page = fallback_name
+                        init_title = sub_sug.get("title") or fallback_name
+
+                    p_val = bc2.text_input(
+                        "Page #",
+                        value=init_page,
+                        key=f"bulk_pg_{idx_f}_{uf.name}",
+                        label_visibility="collapsed",
+                    ).strip()
+                    t_val = bc3.text_input(
+                        "Title",
+                        value=init_title,
+                        key=f"bulk_ti_{idx_f}_{uf.name}",
+                        label_visibility="collapsed",
+                    ).strip() or fallback_name
+
+                    sug_sub = sub_sug.get("subtopic")
+                    sug_sub_idx = subtopics.index(sug_sub) if sug_sub in subtopics else (
+                        subtopics.index(selected_subtopic) if selected_subtopic in subtopics else 0
+                    )
+                    s_val = bc4.selectbox(
+                        "Sub-topic",
+                        subtopics,
+                        index=sug_sub_idx,
+                        key=f"bulk_sub_{idx_f}_{uf.name}",
+                        label_visibility="collapsed",
+                    )
+
+                    bulk_entries.append((uf, p_val, t_val, s_val, fallback_name))
+
+                if st.button(f"💾 Save All {len(uploaded_files)} Pages & Update Book", type="primary"):
+                    topic_dir = NOTES_DIR / folder_name
+                    images_dir = topic_dir / "images"
+                    images_dir.mkdir(parents=True, exist_ok=True)
+
+                    saved_count = 0
+                    skipped = []
+                    seen_in_batch = set()
+
+                    for uf, p_val, t_val, s_val, fallback_name in bulk_entries:
+                        if not re.fullmatch(r"\d{6}", p_val) or not (MIN_PAGE <= int(p_val) <= MAX_PAGE):
+                            skipped.append(f"`{fallback_name}` → invalid page # `{p_val}` (must be 6 digits in 045800–055000)")
+                            continue
+                        if p_val in seen_in_batch:
+                            skipped.append(f"`{fallback_name}` → duplicate page # `{p_val}` within this batch")
+                            continue
+                        existing = find_existing_page(p_val)
+                        if existing:
+                            where = "Trash" if existing.get("in_trash") else existing["topic"]
+                            skipped.append(f"`{fallback_name}` → page # `{p_val}` already exists in **{where}**")
+                            continue
+
+                        seen_in_batch.add(p_val)
+                        img_path = images_dir / f"{p_val}.jpg"
+                        page_path = topic_dir / f"{p_val}.md"
 
                         enhance_and_compress(
-                            uploaded_file,
+                            uf,
                             img_path,
                             max_width=max_width,
                             quality=quality,
@@ -1055,144 +1229,30 @@ with tab_upload:
                             target_kb=target_kb,
                         )
                         page_path.write_text(
-                            f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {final_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {final_title_input}\n",
+                            f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {s_val}\npage_number: {p_val}\n-->\n\n# 📓 {t_val}\n",
                             encoding="utf-8",
                         )
                         if checklist_path:
                             inject_link_into_checklist(
                                 checklist_path,
-                                final_subtopic,
-                                page_code_input,
+                                s_val,
+                                p_val,
                                 page_path.relative_to(BOOKS_DIR).as_posix(),
                             )
+                        saved_count += 1
+
+                    if saved_count > 0:
                         rebuild_all_books()
-                        st.success(f"Saved `{img_path.name}` ({img_path.stat().st_size / 1024:.0f} KB), rebuilt book index & updated `README.md`!")
-
-        # -------- BULK UPLOAD MODE --------
-        else:
-            st.info(f"Bulk upload mode: **{len(uploaded_files)} files** selected.")
-            bulk_scan_clicked = st.button("🔍 Scan All Selected Files (Page # + Sub-topic)")
-            bulk_cache = st.session_state.setdefault("bulk_det_cache", {})
-
-            if bulk_scan_clicked:
-                prog = st.progress(0.0, text="Scanning uploaded pages...")
-                for i, uf in enumerate(uploaded_files):
-                    b_key = f"{uf.name}_{uf.size}_{box_pct}_{selected_topic_label}"
-                    if b_key not in bulk_cache:
-                        bulk_cache[b_key] = detect_page_number_from_box(uf, box_pct=box_pct)
-                        bulk_cache[f"{b_key}_sub"] = suggest_subtopic_from_image(
-                            uf, selected_topic_label, subtopics
-                        )
-                    prog.progress((i + 1) / len(uploaded_files), text=f"Scanned {i + 1}/{len(uploaded_files)}: {uf.name}")
-                prog.empty()
-
-            st.markdown("#### Review & Confirm Each File Before Saving")
-            bulk_entries = []
-            for idx_f, uf in enumerate(uploaded_files):
-                b_key = f"{uf.name}_{uf.size}_{box_pct}_{selected_topic_label}"
-                det = bulk_cache.get(b_key, {})
-                sub_sug = bulk_cache.get(f"{b_key}_sub", {})
-                fallback_name = clean_filename_label(uf.name)
-                detected_code = det.get("page")
-
-                bc1, bc2, bc3, bc4 = st.columns([2.2, 1.4, 2.2, 2.2])
-                if detected_code:
-                    bc1.markdown(f"✅ **`{uf.name}`**  \nDetected: `{detected_code}`")
-                    init_page = detected_code
-                    init_title = sub_sug.get("title") or custom_title
-                else:
-                    bc1.markdown(f"⚠️ **`{fallback_name}`**  \n*(page # not read — filename shown)*")
-                    init_page = fallback_name
-                    init_title = sub_sug.get("title") or fallback_name
-
-                p_val = bc2.text_input(
-                    "Page #",
-                    value=init_page,
-                    key=f"bulk_pg_{idx_f}_{uf.name}",
-                    label_visibility="collapsed",
-                ).strip()
-                t_val = bc3.text_input(
-                    "Title",
-                    value=init_title,
-                    key=f"bulk_ti_{idx_f}_{uf.name}",
-                    label_visibility="collapsed",
-                ).strip() or fallback_name
-
-                sug_sub = sub_sug.get("subtopic")
-                sug_sub_idx = subtopics.index(sug_sub) if sug_sub in subtopics else (
-                    subtopics.index(selected_subtopic) if selected_subtopic in subtopics else 0
-                )
-                s_val = bc4.selectbox(
-                    "Sub-topic",
-                    subtopics,
-                    index=sug_sub_idx,
-                    key=f"bulk_sub_{idx_f}_{uf.name}",
-                    label_visibility="collapsed",
-                )
-
-                bulk_entries.append((uf, p_val, t_val, s_val, fallback_name))
-
-            if st.button(f"💾 Save All {len(uploaded_files)} Pages & Update Book", type="primary"):
-                topic_dir = NOTES_DIR / folder_name
-                images_dir = topic_dir / "images"
-                images_dir.mkdir(parents=True, exist_ok=True)
-
-                saved_count = 0
-                skipped = []
-                seen_in_batch = set()
-
-                for uf, p_val, t_val, s_val, fallback_name in bulk_entries:
-                    if not re.fullmatch(r"\d{6}", p_val) or not (MIN_PAGE <= int(p_val) <= MAX_PAGE):
-                        skipped.append(f"`{fallback_name}` → invalid page # `{p_val}` (must be 6 digits in 045800–055000)")
-                        continue
-                    if p_val in seen_in_batch:
-                        skipped.append(f"`{fallback_name}` → duplicate page # `{p_val}` within this batch")
-                        continue
-                    existing = find_existing_page(p_val)
-                    if existing:
-                        where = "Trash" if existing.get("in_trash") else existing["topic"]
-                        skipped.append(f"`{fallback_name}` → page # `{p_val}` already exists in **{where}**")
-                        continue
-
-                    seen_in_batch.add(p_val)
-                    img_path = images_dir / f"{p_val}.jpg"
-                    page_path = topic_dir / f"{p_val}.md"
-
-                    enhance_and_compress(
-                        uf,
-                        img_path,
-                        max_width=max_width,
-                        quality=quality,
-                        clean_mode=clean_mode,
-                        denoise_strength=denoise_strength,
-                        contrast=contrast,
-                        sharpness=sharpness,
-                        target_kb=target_kb,
-                    )
-                    page_path.write_text(
-                        f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {s_val}\npage_number: {p_val}\n-->\n\n# 📓 {t_val}\n",
-                        encoding="utf-8",
-                    )
-                    if checklist_path:
-                        inject_link_into_checklist(
-                            checklist_path,
-                            s_val,
-                            p_val,
-                            page_path.relative_to(BOOKS_DIR).as_posix(),
-                        )
-                    saved_count += 1
-
-                if saved_count > 0:
-                    rebuild_all_books()
-                    st.success(f"Successfully saved **{saved_count}** page(s), rebuilt book index & updated `README.md`!")
-                if skipped:
-                    st.warning("Skipped files:\n" + "\n".join(f"- {s}" for s in skipped))
+                        st.success(f"Successfully saved **{saved_count}** page(s), rebuilt book index & updated `README.md`!")
+                    if skipped:
+                        st.warning("Skipped files:\n" + "\n".join(f"- {s}" for s in skipped))
 
 # --- TAB 4: BOOK VIEWER & INDEX ---
 with tab_book:
-    purged_count = purge_expired_trash()
-    if purged_count > 0:
-        st.info(f"Auto-purged **{purged_count}** expired page(s) older than {TRASH_RETENTION_DAYS} days from Trash.")
+    if unlocked:
+        purged_count = purge_expired_trash()
+        if purged_count > 0:
+            st.info(f"Auto-purged **{purged_count}** expired page(s) older than {TRASH_RETENTION_DAYS} days from Trash.")
 
     all_pages = collect_all_book_pages()
     book_meta = load_book_meta()
@@ -1212,7 +1272,7 @@ with tab_book:
         key="book_section",
     )
 
-    # ---------- 1. COVER PAGE ----------
+    # ---------- 1. COVER PAGE (Read-Only) ----------
     if view_mode == "📕 Cover Page":
         first_page = all_pages[0]["code"] if all_pages else "—"
         last_page = all_pages[-1]["code"] if all_pages else "—"
@@ -1262,7 +1322,7 @@ with tab_book:
         c3.metric("⭐ Bookmarked Pages", len(bookmarks))
         c4.metric("🗑️ Pages in Trash", len(trash_items))
 
-    # ---------- 2. TABLE OF CONTENTS & INDEX ----------
+    # ---------- 2. TABLE OF CONTENTS & INDEX (Read-Only) ----------
     elif view_mode == "📑 Table of Contents & Index":
         if not all_pages:
             st.info("No handwritten pages uploaded yet. Use the **Upload Notes** tab to add your first page.")
@@ -1309,7 +1369,7 @@ with tab_book:
             else:
                 st.warning("No pages match your current filters.")
 
-    # ---------- 3. BOOK READER ----------
+    # ---------- 3. BOOK READER (Reading Open, Edits Guarded) ----------
     elif view_mode == "📖 Read Book":
         if not all_pages:
             st.info("No handwritten pages uploaded yet. Use the **Upload Notes** tab to add your first page.")
@@ -1413,16 +1473,6 @@ with tab_book:
                     st.warning(f"Image file `{p_info['img_path']}` not found.")
 
                 b1, b2, b3 = st.columns([1, 1, 1])
-                bm_label = "Remove Bookmark" if is_bm else "⭐ Bookmark Page"
-                if b1.button(bm_label, key=f"bm_{p_info['code']}", use_container_width=True):
-                    if is_bm:
-                        bookmarks.discard(p_info["code"])
-                    else:
-                        bookmarks.add(p_info["code"])
-                    book_meta["bookmarks"] = sorted(bookmarks)
-                    save_book_meta(book_meta)
-                    st.rerun()
-
                 if p_info["img_path"].exists():
                     b2.download_button(
                         "📥 Download Scan",
@@ -1433,81 +1483,97 @@ with tab_book:
                         use_container_width=True,
                     )
 
-                confirm_key = f"confirm_del_{p_info['code']}"
-                if b3.button("🗑️ Delete Page", key=f"del_{p_info['code']}", use_container_width=True):
-                    st.session_state[confirm_key] = True
-
-                if st.session_state.get(confirm_key):
-                    st.warning(
-                        f"Are you sure you want to mark **Page `{p_info['code']}`** as deleted? "
-                        f"It will move to **Trash** and can be recovered for **{TRASH_RETENTION_DAYS} days**."
-                    )
-                    cc1, cc2 = st.columns(2)
-                    if cc1.button(
-                        "✅ Yes, Move to Trash",
-                        key=f"yes_del_{p_info['code']}",
-                        type="primary",
-                        use_container_width=True,
-                    ):
-                        st.session_state[confirm_key] = False
-                        soft_delete_book_page(p_info)
-                        st.session_state["book_idx"] = max(0, idx - 1)
-                        st.success(f"Page **`{p_info['code']}`** moved to Trash.")
-                        st.rerun()
-                    if cc2.button("✖ Cancel", key=f"no_del_{p_info['code']}", use_container_width=True):
-                        st.session_state[confirm_key] = False
+                if unlocked:
+                    bm_label = "Remove Bookmark" if is_bm else "⭐ Bookmark Page"
+                    if b1.button(bm_label, key=f"bm_{p_info['code']}", use_container_width=True):
+                        if is_bm:
+                            bookmarks.discard(p_info["code"])
+                        else:
+                            bookmarks.add(p_info["code"])
+                        book_meta["bookmarks"] = sorted(bookmarks)
+                        save_book_meta(book_meta)
                         st.rerun()
 
-                with st.expander("✏️ Update Chapter / Sub-topic / Title"):
-                    topic_keys = list(TOPICS_DROPDOWN.keys())
-                    cur_topic_idx = topic_keys.index(p_info["topic"]) if p_info["topic"] in topic_keys else 0
-                    new_topic_lbl = st.selectbox(
-                        "Chapter",
-                        topic_keys,
-                        index=cur_topic_idx,
-                        key=f"ed_topic_{p_info['code']}",
-                    )
-                    new_md_name, _ = TOPICS_DROPDOWN[new_topic_lbl]
-                    new_checklist_path = BOOKS_DIR / new_md_name if new_md_name else None
-                    new_sub_opts = (
-                        [it["title"] for it in get_checklist_items(new_checklist_path)]
-                        if new_checklist_path
-                        else ["General / Unmapped"]
-                    ) or ["General / Unmapped"]
-                    cur_sub_idx = new_sub_opts.index(p_info["subtopic"]) if p_info["subtopic"] in new_sub_opts else 0
-                    new_sub_lbl = st.selectbox(
-                        "Sub-topic",
-                        new_sub_opts,
-                        index=cur_sub_idx,
-                        key=f"ed_sub_{p_info['code']}",
-                    )
-                    new_title_val = st.text_input(
-                        "Page Title",
-                        value=p_info["title"],
-                        key=f"ed_title_{p_info['code']}",
-                    )
-                    if st.button("Save Chapter / Sub-topic Changes", key=f"ed_save_{p_info['code']}", type="primary"):
-                        update_page_chapter_and_subtopic(
-                            p_info,
-                            new_topic_label=new_topic_lbl,
-                            new_subtopic=new_sub_lbl,
-                            new_title=new_title_val.strip() or p_info["title"],
+                    confirm_key = f"confirm_del_{p_info['code']}"
+                    if b3.button("🗑️ Delete Page", key=f"del_{p_info['code']}", use_container_width=True):
+                        st.session_state[confirm_key] = True
+
+                    if st.session_state.get(confirm_key):
+                        st.warning(
+                            f"Are you sure you want to mark **Page `{p_info['code']}`** as deleted? "
+                            f"It will move to **Trash** and can be recovered for **{TRASH_RETENTION_DAYS} days**."
                         )
-                        st.success(f"Updated page **`{p_info['code']}`** → **{new_topic_lbl}** / **{new_sub_lbl}**.")
-                        st.rerun()
+                        cc1, cc2 = st.columns(2)
+                        if cc1.button(
+                            "✅ Yes, Move to Trash",
+                            key=f"yes_del_{p_info['code']}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            st.session_state[confirm_key] = False
+                            soft_delete_book_page(p_info)
+                            st.session_state["book_idx"] = max(0, idx - 1)
+                            st.success(f"Page **`{p_info['code']}`** moved to Trash.")
+                            st.rerun()
+                        if cc2.button("✖ Cancel", key=f"no_del_{p_info['code']}", use_container_width=True):
+                            st.session_state[confirm_key] = False
+                            st.rerun()
 
-                existing_note = page_notes.get(p_info["code"], "")
-                new_note = st.text_area(
-                    "Margin Note / Key Takeaway",
-                    value=existing_note,
-                    height=90,
-                    key=f"note_txt_{p_info['code']}",
-                )
-                if st.button("Save Margin Note", key=f"save_note_{p_info['code']}"):
-                    page_notes[p_info["code"]] = new_note
-                    book_meta["notes"] = page_notes
-                    save_book_meta(book_meta)
-                    st.success(f"Saved note for page `{p_info['code']}`.")
+                    with st.expander("✏️ Update Chapter / Sub-topic / Title"):
+                        topic_keys = list(TOPICS_DROPDOWN.keys())
+                        cur_topic_idx = topic_keys.index(p_info["topic"]) if p_info["topic"] in topic_keys else 0
+                        new_topic_lbl = st.selectbox(
+                            "Chapter",
+                            topic_keys,
+                            index=cur_topic_idx,
+                            key=f"ed_topic_{p_info['code']}",
+                        )
+                        new_md_name, _ = TOPICS_DROPDOWN[new_topic_lbl]
+                        new_checklist_path = BOOKS_DIR / new_md_name if new_md_name else None
+                        new_sub_opts = (
+                            [it["title"] for it in get_checklist_items(new_checklist_path)]
+                            if new_checklist_path
+                            else ["General / Unmapped"]
+                        ) or ["General / Unmapped"]
+                        cur_sub_idx = new_sub_opts.index(p_info["subtopic"]) if p_info["subtopic"] in new_sub_opts else 0
+                        new_sub_lbl = st.selectbox(
+                            "Sub-topic",
+                            new_sub_opts,
+                            index=cur_sub_idx,
+                            key=f"ed_sub_{p_info['code']}",
+                        )
+                        new_title_val = st.text_input(
+                            "Page Title",
+                            value=p_info["title"],
+                            key=f"ed_title_{p_info['code']}",
+                        )
+                        if st.button("Save Chapter / Sub-topic Changes", key=f"ed_save_{p_info['code']}", type="primary"):
+                            update_page_chapter_and_subtopic(
+                                p_info,
+                                new_topic_label=new_topic_lbl,
+                                new_subtopic=new_sub_lbl,
+                                new_title=new_title_val.strip() or p_info["title"],
+                            )
+                            st.success(f"Updated page **`{p_info['code']}`** → **{new_topic_lbl}** / **{new_sub_lbl}**.")
+                            st.rerun()
+
+                    existing_note = page_notes.get(p_info["code"], "")
+                    new_note = st.text_area(
+                        "Margin Note / Key Takeaway",
+                        value=existing_note,
+                        height=90,
+                        key=f"note_txt_{p_info['code']}",
+                    )
+                    if st.button("Save Margin Note", key=f"save_note_{p_info['code']}"):
+                        page_notes[p_info["code"]] = new_note
+                        book_meta["notes"] = page_notes
+                        save_book_meta(book_meta)
+                        st.success(f"Saved note for page `{p_info['code']}`.")
+                else:
+                    existing_note = page_notes.get(p_info["code"], "").strip()
+                    if existing_note:
+                        st.info(f"📝 **Margin Note:** {existing_note}")
+                    st.caption("🔒 Unlock Admin Access in the sidebar to bookmark, edit, delete, or add margin notes.")
 
             if spread_mode == "2 Pages" and idx + 1 < len(all_pages):
                 left_col, right_col = st.columns(2)
@@ -1518,128 +1584,134 @@ with tab_book:
             else:
                 render_single_page(all_pages[idx])
 
-    # ---------- 4. TRASH / RECYCLE BIN ----------
+    # ---------- 4. TRASH / RECYCLE BIN (Edit Guarded) ----------
     else:
-        trash_items = load_trash_meta()
-        if not trash_items:
-            st.info(f"Trash is empty. Deleted pages stay here for {TRASH_RETENTION_DAYS} days before permanent removal.")
+        if not unlocked:
+            st.warning("🔒 Read-only mode. Enter the 15-character admin password in the sidebar to manage Trash.")
         else:
-            st.caption(f"Pages are automatically permanently deleted after **{TRASH_RETENTION_DAYS} days**.")
+            trash_items = load_trash_meta()
+            if not trash_items:
+                st.info(f"Trash is empty. Deleted pages stay here for {TRASH_RETENTION_DAYS} days before permanent removal.")
+            else:
+                st.caption(f"Pages are automatically permanently deleted after **{TRASH_RETENTION_DAYS} days**.")
 
-            sorted_codes = sorted(trash_items.keys())
-            tb1, tb2, tb3, tb4 = st.columns([1.4, 1.8, 1.8, 1.8])
-            select_all = tb1.checkbox("Select All", key="trash_select_all")
+                sorted_codes = sorted(trash_items.keys())
+                tb1, tb2, tb3, tb4 = st.columns([1.4, 1.8, 1.8, 1.8])
+                select_all = tb1.checkbox("Select All", key="trash_select_all")
 
-            for code in sorted_codes:
-                chk_key = f"trash_chk_{code}"
-                if select_all:
-                    st.session_state[chk_key] = True
-                elif chk_key not in st.session_state:
-                    st.session_state[chk_key] = False
+                for code in sorted_codes:
+                    chk_key = f"trash_chk_{code}"
+                    if select_all:
+                        st.session_state[chk_key] = True
+                    elif chk_key not in st.session_state:
+                        st.session_state[chk_key] = False
 
-            selected_codes = [c for c in sorted_codes if st.session_state.get(f"trash_chk_{c}", False)]
+                selected_codes = [c for c in sorted_codes if st.session_state.get(f"trash_chk_{c}", False)]
 
-            if tb2.button(
-                f"♻️ Recover Selected ({len(selected_codes)})",
-                disabled=not selected_codes,
-                use_container_width=True,
-            ):
-                for code in selected_codes:
-                    recover_book_page(code)
-                    st.session_state.pop(f"trash_chk_{code}", None)
-                st.success(f"Recovered **{len(selected_codes)}** page(s)!")
-                st.rerun()
-
-            if tb3.button(
-                f"🔥 Delete Selected ({len(selected_codes)})",
-                disabled=not selected_codes,
-                use_container_width=True,
-            ):
-                st.session_state["confirm_trash_bulk_del"] = True
-
-            if tb4.button("🧹 Empty Trash", use_container_width=True):
-                st.session_state["confirm_empty_trash"] = True
-
-            if st.session_state.get("confirm_trash_bulk_del"):
-                st.error(
-                    f"Permanently delete **{len(selected_codes)}** selected page(s)? This cannot be undone."
-                )
-                bc1, bc2 = st.columns(2)
-                if bc1.button("Confirm Delete Selected", type="primary", use_container_width=True):
+                if tb2.button(
+                    f"♻️ Recover Selected ({len(selected_codes)})",
+                    disabled=not selected_codes,
+                    use_container_width=True,
+                ):
                     for code in selected_codes:
-                        permanently_delete_from_trash(code)
+                        recover_book_page(code)
                         st.session_state.pop(f"trash_chk_{code}", None)
-                    st.session_state["confirm_trash_bulk_del"] = False
-                    st.success(f"Permanently deleted **{len(selected_codes)}** page(s).")
-                    st.rerun()
-                if bc2.button("Cancel Bulk Delete", use_container_width=True):
-                    st.session_state["confirm_trash_bulk_del"] = False
+                    st.success(f"Recovered **{len(selected_codes)}** page(s)!")
                     st.rerun()
 
-            if st.session_state.get("confirm_empty_trash"):
-                st.error(
-                    f"Permanently delete **ALL {len(trash_items)}** page(s) in Trash? This cannot be undone."
-                )
-                ec1, ec2 = st.columns(2)
-                if ec1.button("Yes, Empty Trash", type="primary", use_container_width=True):
-                    removed = empty_all_trash()
-                    for code in sorted_codes:
-                        st.session_state.pop(f"trash_chk_{code}", None)
-                    st.session_state["confirm_empty_trash"] = False
-                    st.success(f"Trash emptied — permanently deleted **{removed}** page(s).")
-                    st.rerun()
-                if ec2.button("Cancel Empty Trash", use_container_width=True):
-                    st.session_state["confirm_empty_trash"] = False
-                    st.rerun()
+                if tb3.button(
+                    f"🔥 Delete Selected ({len(selected_codes)})",
+                    disabled=not selected_codes,
+                    use_container_width=True,
+                ):
+                    st.session_state["confirm_trash_bulk_del"] = True
 
-            st.divider()
+                if tb4.button("🧹 Empty Trash", use_container_width=True):
+                    st.session_state["confirm_empty_trash"] = True
 
-            for code in sorted_codes:
-                entry = trash_items[code]
-                days_left = days_remaining_in_trash(entry["deleted_at"])
-                t0, t1, t2, t3, t4 = st.columns([0.5, 3.8, 1.7, 1.1, 1.1])
-                t0.checkbox("Select", key=f"trash_chk_{code}", label_visibility="collapsed")
-                t1.markdown(
-                    f"**Page `{code}`** — {entry['title']}  \n"
-                    f"Chapter: `{entry['topic']}` • Sub-topic: `{entry['subtopic']}`"
-                )
-                t2.markdown(f"⏳ **{days_left} day(s)** left")
-                if t3.button("♻️ Recover", key=f"rec_{code}", use_container_width=True):
-                    recover_book_page(code)
-                    st.session_state.pop(f"trash_chk_{code}", None)
-                    st.success(f"Recovered page **`{code}`** back to **{entry['topic']}**!")
-                    st.rerun()
-                if t4.button("🔥 Delete", key=f"perm_{code}", use_container_width=True):
-                    st.session_state[f"confirm_perm_{code}"] = True
-
-                if st.session_state.get(f"confirm_perm_{code}"):
-                    st.error(f"Permanently delete **Page `{code}`**? This cannot be undone.")
-                    pc1, pc2 = st.columns(2)
-                    if pc1.button(
-                        "Confirm Permanent Delete",
-                        key=f"yes_perm_{code}",
-                        type="primary",
-                        use_container_width=True,
-                    ):
-                        st.session_state[f"confirm_perm_{code}"] = False
-                        permanently_delete_from_trash(code)
-                        st.session_state.pop(f"trash_chk_{code}", None)
-                        st.success(f"Permanently deleted page **`{code}`**.")
+                if st.session_state.get("confirm_trash_bulk_del"):
+                    st.error(
+                        f"Permanently delete **{len(selected_codes)}** selected page(s)? This cannot be undone."
+                    )
+                    bc1, bc2 = st.columns(2)
+                    if bc1.button("Confirm Delete Selected", type="primary", use_container_width=True):
+                        for code in selected_codes:
+                            permanently_delete_from_trash(code)
+                            st.session_state.pop(f"trash_chk_{code}", None)
+                        st.session_state["confirm_trash_bulk_del"] = False
+                        st.success(f"Permanently deleted **{len(selected_codes)}** page(s).")
                         st.rerun()
-                    if pc2.button("Cancel", key=f"no_perm_{code}", use_container_width=True):
-                        st.session_state[f"confirm_perm_{code}"] = False
+                    if bc2.button("Cancel Bulk Delete", use_container_width=True):
+                        st.session_state["confirm_trash_bulk_del"] = False
                         st.rerun()
 
-# --- TAB 5: SYNC & REBUILD ---
+                if st.session_state.get("confirm_empty_trash"):
+                    st.error(
+                        f"Permanently delete **ALL {len(trash_items)}** page(s) in Trash? This cannot be undone."
+                    )
+                    ec1, ec2 = st.columns(2)
+                    if ec1.button("Yes, Empty Trash", type="primary", use_container_width=True):
+                        removed = empty_all_trash()
+                        for code in sorted_codes:
+                            st.session_state.pop(f"trash_chk_{code}", None)
+                        st.session_state["confirm_empty_trash"] = False
+                        st.success(f"Trash emptied — permanently deleted **{removed}** page(s).")
+                        st.rerun()
+                    if ec2.button("Cancel Empty Trash", use_container_width=True):
+                        st.session_state["confirm_empty_trash"] = False
+                        st.rerun()
+
+                st.divider()
+
+                for code in sorted_codes:
+                    entry = trash_items[code]
+                    days_left = days_remaining_in_trash(entry["deleted_at"])
+                    t0, t1, t2, t3, t4 = st.columns([0.5, 3.8, 1.7, 1.1, 1.1])
+                    t0.checkbox("Select", key=f"trash_chk_{code}", label_visibility="collapsed")
+                    t1.markdown(
+                        f"**Page `{code}`** — {entry['title']}  \n"
+                        f"Chapter: `{entry['topic']}` • Sub-topic: `{entry['subtopic']}`"
+                    )
+                    t2.markdown(f"⏳ **{days_left} day(s)** left")
+                    if t3.button("♻️ Recover", key=f"rec_{code}", use_container_width=True):
+                        recover_book_page(code)
+                        st.session_state.pop(f"trash_chk_{code}", None)
+                        st.success(f"Recovered page **`{code}`** back to **{entry['topic']}**!")
+                        st.rerun()
+                    if t4.button("🔥 Delete", key=f"perm_{code}", use_container_width=True):
+                        st.session_state[f"confirm_perm_{code}"] = True
+
+                    if st.session_state.get(f"confirm_perm_{code}"):
+                        st.error(f"Permanently delete **Page `{code}`**? This cannot be undone.")
+                        pc1, pc2 = st.columns(2)
+                        if pc1.button(
+                            "Confirm Permanent Delete",
+                            key=f"yes_perm_{code}",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            st.session_state[f"confirm_perm_{code}"] = False
+                            permanently_delete_from_trash(code)
+                            st.session_state.pop(f"trash_chk_{code}", None)
+                            st.success(f"Permanently deleted page **`{code}`**.")
+                            st.rerun()
+                        if pc2.button("Cancel", key=f"no_perm_{code}", use_container_width=True):
+                            st.session_state[f"confirm_perm_{code}"] = False
+                            st.rerun()
+
+# --- TAB 5: SYNC & REBUILD (Write Actions Guarded) ---
 with tab_sync:
     st.subheader("Maintenance & Git Sync")
-    col_a, col_b = st.columns(2)
-    if col_a.button("Update README.md Dashboard", type="primary"):
-        sync_readme_dashboard(df, totals)
-        st.success("`README.md` progress dashboard updated!")
-    if col_b.button("Rebuild Master Book & Topic Indexes"):
-        rebuild_all_books()
-        st.success("`BOOK_INDEX.md`, all topic `README.md` indexes, and `README.md` banner rebuilt!")
+    if not unlocked:
+        st.info("🔒 Unlock Admin Access in the sidebar to update `README.md` or rebuild book indexes.")
+    else:
+        col_a, col_b = st.columns(2)
+        if col_a.button("Update README.md Dashboard", type="primary"):
+            sync_readme_dashboard(df, totals)
+            st.success("`README.md` progress dashboard updated!")
+        if col_b.button("Rebuild Master Book & Topic Indexes"):
+            rebuild_all_books()
+            st.success("`BOOK_INDEX.md`, all topic `README.md` indexes, and `README.md` banner rebuilt!")
 
     st.divider()
     st.subheader("Local Git Status")
