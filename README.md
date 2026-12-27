@@ -8,11 +8,11 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 <!-- DASHBOARD_START -->
 
-> **📚 Read Handwritten Notes Book:** [📖 Open Master Book Index](01-career-book/notes/BOOK_INDEX.md) &nbsp;|&nbsp; [▶ Start Reading (Page 045902)](01-career-book/notes/sql-dbs/045902.md) &nbsp;|&nbsp; **37 page(s)**
+> **📚 Read Handwritten Notes Book:** [📖 Open Master Book Index](01-career-book/notes/BOOK_INDEX.md) &nbsp;|&nbsp; [▶ Start Reading (Page 045902)](01-career-book/notes/sql-dbs/045902.md) &nbsp;|&nbsp; **56 page(s)**
 
 | # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | 📓 Notes | Progress |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | [Python](01-career-book/python-details.md) | 14 | 6 | 1 | 7 | 0 | `█████░░░░░` 50% |
+| 1 | [Python](01-career-book/python-details.md) | 14 | 6 | 1 | 7 | 19 | `█████░░░░░` 50% |
 | 2 | [OOPs](01-career-book/oops-details.md) | 14 | 14 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 3 | [NumPy & Pandas](01-career-book/numpy-pandas-details.md) | 19 | 19 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 4 | [Matplotlib & Seaborn](01-career-book/matplotlib-seaborn-details.md) | 17 | 17 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
@@ -22,7 +22,7 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 | 8 | [Git & GitHub](01-career-book/git-github-details.md) | 19 | 19 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 9 | [LLMs, RAG & Vector DBs](01-career-book/llms-rag-vectordbs-details.md) | 15 | 15 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 10 | [Agents, Evals, MCP & MLOps](01-career-book/agents-evals-mcp-mlops-details.md) | 22 | 22 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
-| - | **Total** | **172** | **164** | **1** | **7** | **37** | `░░░░░░░░░░` **4%** |
+| - | **Total** | **172** | **164** | **1** | **7** | **56** | `░░░░░░░░░░` **4%** |
 
 <!-- DASHBOARD_END -->
 ## AI/ML Complete Roadmap (Click Any Box for Details)

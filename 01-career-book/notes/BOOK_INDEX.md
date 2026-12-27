@@ -6,6 +6,7 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 
 | Topic | Pages | Index Link |
 | :--- | :---: | :--- |
+| 1. Python | 19 | [Open Index](python/README.md) |
 | 5. SQL & DBs | 37 | [Open Index](sql-dbs/README.md) |
 
 ## All Pages (Sorted by Page Number)
@@ -49,3 +50,22 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 | `045956` | 5. SQL & DBs | [View Page](sql-dbs/045956.md) |
 | `045957` | 5. SQL & DBs | [View Page](sql-dbs/045957.md) |
 | `045958` | 5. SQL & DBs | [View Page](sql-dbs/045958.md) |
+| `046054` | 1. Python | [View Page](python/046054.md) |
+| `046055` | 1. Python | [View Page](python/046055.md) |
+| `046056` | 1. Python | [View Page](python/046056.md) |
+| `046057` | 1. Python | [View Page](python/046057.md) |
+| `046058` | 1. Python | [View Page](python/046058.md) |
+| `046059` | 1. Python | [View Page](python/046059.md) |
+| `046060` | 1. Python | [View Page](python/046060.md) |
+| `046061` | 1. Python | [View Page](python/046061.md) |
+| `046062` | 1. Python | [View Page](python/046062.md) |
+| `046063` | 1. Python | [View Page](python/046063.md) |
+| `046064` | 1. Python | [View Page](python/046064.md) |
+| `046065` | 1. Python | [View Page](python/046065.md) |
+| `046066` | 1. Python | [View Page](python/046066.md) |
+| `046067` | 1. Python | [View Page](python/046067.md) |
+| `046068` | 1. Python | [View Page](python/046068.md) |
+| `046069` | 1. Python | [View Page](python/046069.md) |
+| `046070` | 1. Python | [View Page](python/046070.md) |
+| `046071` | 1. Python | [View Page](python/046071.md) |
+| `046072` | 1. Python | [View Page](python/046072.md) |

@@ -429,7 +429,7 @@ def update_page_chapter_and_subtopic(
         )
 
 
-# ---------- CUSTOM SCAN AREA & PAGE NUMBER DETECTION ----------
+# ---------- CUSTOM SCAN AREA, PAGE NUMBER & SUB-TOPIC DETECTION ----------
 def make_3_views_from_crop(orig_crop: Image.Image) -> tuple[Image.Image, Image.Image, Image.Image]:
     enh_crop = ImageOps.grayscale(orig_crop)
     enh_crop = ImageOps.autocontrast(enh_crop, cutoff=2)
@@ -568,6 +568,61 @@ def detect_page_number_from_box(image_file, box_pct: tuple[int, int, int, int]) 
         pass
 
     return result
+
+
+def suggest_subtopic_from_image(
+    image_file,
+    topic_label: str,
+    available_subtopics: list[str],
+) -> dict:
+    """Scans the full page image and suggests the closest sub-topic and a short title."""
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key or not available_subtopics:
+        return {"subtopic": None, "title": None, "reason": "GEMINI_API_KEY missing or no sub-topics."}
+
+    image_file.seek(0)
+    raw_img = ImageOps.exif_transpose(Image.open(image_file).convert("RGB"))
+    image_file.seek(0)
+
+    if raw_img.width > 1200:
+        ratio = 1200 / raw_img.width
+        raw_img = raw_img.resize((1200, int(raw_img.height * ratio)), Image.Resampling.LANCZOS)
+
+    buf = io.BytesIO()
+    raw_img.save(buf, format="JPEG", quality=85)
+
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=api_key)
+    subtopic_bullets = "\n".join(f"- {s}" for s in available_subtopics)
+    prompt = (
+        f"You are analyzing a handwritten study note page for the chapter '{topic_label}'.\n"
+        f"Choose the single best matching sub-topic EXACTLY from this list:\n{subtopic_bullets}\n\n"
+        "Also generate a short 3–6 word page title summarizing the main content on the page.\n"
+        "Return ONLY valid JSON:\n"
+        '{"subtopic": "<exact match from list>", "title": "<short title>", "confidence": "high" | "medium" | "low"}'
+    )
+    try:
+        resp = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(data=buf.getvalue(), mime_type="image/jpeg"),
+                prompt,
+            ],
+            config=types.GenerateContentConfig(response_mime_type="application/json"),
+        )
+        data = json.loads(resp.text.strip())
+        suggested = data.get("subtopic")
+        if suggested not in available_subtopics:
+            suggested = available_subtopics[0]
+        return {
+            "subtopic": suggested,
+            "title": (data.get("title") or "").strip(),
+            "confidence": data.get("confidence", "medium"),
+        }
+    except Exception as e:
+        return {"subtopic": None, "title": None, "reason": str(e)}
 
 
 # ---------- RESIZE, CLEANING & MIN-SIZE OPTIMIZATION ----------
@@ -842,7 +897,7 @@ with tab_upload:
     checklist_path = BOOKS_DIR / target_md_name if target_md_name else None
 
     subtopics = [it["title"] for it in get_checklist_items(checklist_path)] if checklist_path else ["General / Unmapped"]
-    selected_subtopic = st.selectbox("Select Sub-topic", subtopics or ["General / Unmapped"])
+    selected_subtopic = st.selectbox("Default Sub-topic (auto-updated after scan if Gemini key is set)", subtopics or ["General / Unmapped"])
     custom_title = st.text_input("Default Page Title (used when page number is detected)", value=selected_subtopic)
 
     with st.expander("Readability, Resize & Size Optimization Settings", expanded=True):
@@ -902,17 +957,23 @@ with tab_upload:
         if len(uploaded_files) == 1:
             uploaded_file = uploaded_files[0]
             fallback_name = clean_filename_label(uploaded_file.name)
-            cache_key = f"{uploaded_file.name}_{box_pct}"
-            scan_clicked = st.button("🔍 Scan Selected Area for Page Number")
+            cache_key = f"{uploaded_file.name}_{box_pct}_{selected_topic_label}"
+            scan_clicked = st.button("🔍 Scan Selected Area & Suggest Sub-topic")
 
             if st.session_state.get("last_up_key") != cache_key or scan_clicked:
-                with st.spinner("Scanning selected area for page number (045800–055000)..."):
+                with st.spinner("Scanning page number & suggesting sub-topic..."):
                     det = detect_page_number_from_box(uploaded_file, box_pct=box_pct)
+                    sub_sug = suggest_subtopic_from_image(
+                        uploaded_file, selected_topic_label, subtopics
+                    )
                 st.session_state["last_up_key"] = cache_key
                 st.session_state["det_info"] = det
                 st.session_state["det_page"] = det["page"] or fallback_name
+                st.session_state["sub_sug"] = sub_sug
 
             det = st.session_state.get("det_info", {})
+            sub_sug = st.session_state.get("sub_sug", {})
+
             pv1, pv2 = st.columns([1, 1])
             if det.get("overlay") is not None:
                 pv1.caption("Selected Region (Red Box)")
@@ -935,6 +996,23 @@ with tab_upload:
                 )
                 default_page_val = fallback_name
                 default_title_val = fallback_name
+
+            if sub_sug.get("subtopic"):
+                st.info(
+                    f"Suggested Sub-topic: **`{sub_sug['subtopic']}`** "
+                    f"(confidence: `{sub_sug.get('confidence', 'medium')}`)"
+                )
+                sug_idx = subtopics.index(sub_sug["subtopic"]) if sub_sug["subtopic"] in subtopics else 0
+                final_subtopic = st.selectbox(
+                    "Confirm Sub-topic",
+                    subtopics,
+                    index=sug_idx,
+                    key="confirm_sub_single",
+                )
+                if sub_sug.get("title"):
+                    default_title_val = sub_sug["title"]
+            else:
+                final_subtopic = selected_subtopic
 
             page_code_input = st.text_input(
                 "Confirm Page Number (045800 – 055000)",
@@ -977,13 +1055,13 @@ with tab_upload:
                             target_kb=target_kb,
                         )
                         page_path.write_text(
-                            f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {selected_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {final_title_input}\n",
+                            f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {final_subtopic}\npage_number: {page_code_input}\n-->\n\n# 📓 {final_title_input}\n",
                             encoding="utf-8",
                         )
                         if checklist_path:
                             inject_link_into_checklist(
                                 checklist_path,
-                                selected_subtopic,
+                                final_subtopic,
                                 page_code_input,
                                 page_path.relative_to(BOOKS_DIR).as_posix(),
                             )
@@ -993,35 +1071,39 @@ with tab_upload:
         # -------- BULK UPLOAD MODE --------
         else:
             st.info(f"Bulk upload mode: **{len(uploaded_files)} files** selected.")
-            bulk_scan_clicked = st.button("🔍 Scan All Selected Files for Page Numbers")
+            bulk_scan_clicked = st.button("🔍 Scan All Selected Files (Page # + Sub-topic)")
             bulk_cache = st.session_state.setdefault("bulk_det_cache", {})
 
             if bulk_scan_clicked:
                 prog = st.progress(0.0, text="Scanning uploaded pages...")
                 for i, uf in enumerate(uploaded_files):
-                    b_key = f"{uf.name}_{uf.size}_{box_pct}"
+                    b_key = f"{uf.name}_{uf.size}_{box_pct}_{selected_topic_label}"
                     if b_key not in bulk_cache:
                         bulk_cache[b_key] = detect_page_number_from_box(uf, box_pct=box_pct)
+                        bulk_cache[f"{b_key}_sub"] = suggest_subtopic_from_image(
+                            uf, selected_topic_label, subtopics
+                        )
                     prog.progress((i + 1) / len(uploaded_files), text=f"Scanned {i + 1}/{len(uploaded_files)}: {uf.name}")
                 prog.empty()
 
             st.markdown("#### Review & Confirm Each File Before Saving")
             bulk_entries = []
             for idx_f, uf in enumerate(uploaded_files):
-                b_key = f"{uf.name}_{uf.size}_{box_pct}"
+                b_key = f"{uf.name}_{uf.size}_{box_pct}_{selected_topic_label}"
                 det = bulk_cache.get(b_key, {})
+                sub_sug = bulk_cache.get(f"{b_key}_sub", {})
                 fallback_name = clean_filename_label(uf.name)
                 detected_code = det.get("page")
 
-                bc1, bc2, bc3 = st.columns([2.5, 1.8, 2.7])
+                bc1, bc2, bc3, bc4 = st.columns([2.2, 1.4, 2.2, 2.2])
                 if detected_code:
                     bc1.markdown(f"✅ **`{uf.name}`**  \nDetected: `{detected_code}`")
                     init_page = detected_code
-                    init_title = custom_title
+                    init_title = sub_sug.get("title") or custom_title
                 else:
-                    bc1.markdown(f"⚠️ **`{fallback_name}`**  \n*(page # not read — cleaned filename shown)*")
+                    bc1.markdown(f"⚠️ **`{fallback_name}`**  \n*(page # not read — filename shown)*")
                     init_page = fallback_name
-                    init_title = fallback_name
+                    init_title = sub_sug.get("title") or fallback_name
 
                 p_val = bc2.text_input(
                     "Page #",
@@ -1036,7 +1118,19 @@ with tab_upload:
                     label_visibility="collapsed",
                 ).strip() or fallback_name
 
-                bulk_entries.append((uf, p_val, t_val, fallback_name))
+                sug_sub = sub_sug.get("subtopic")
+                sug_sub_idx = subtopics.index(sug_sub) if sug_sub in subtopics else (
+                    subtopics.index(selected_subtopic) if selected_subtopic in subtopics else 0
+                )
+                s_val = bc4.selectbox(
+                    "Sub-topic",
+                    subtopics,
+                    index=sug_sub_idx,
+                    key=f"bulk_sub_{idx_f}_{uf.name}",
+                    label_visibility="collapsed",
+                )
+
+                bulk_entries.append((uf, p_val, t_val, s_val, fallback_name))
 
             if st.button(f"💾 Save All {len(uploaded_files)} Pages & Update Book", type="primary"):
                 topic_dir = NOTES_DIR / folder_name
@@ -1047,7 +1141,7 @@ with tab_upload:
                 skipped = []
                 seen_in_batch = set()
 
-                for uf, p_val, t_val, fallback_name in bulk_entries:
+                for uf, p_val, t_val, s_val, fallback_name in bulk_entries:
                     if not re.fullmatch(r"\d{6}", p_val) or not (MIN_PAGE <= int(p_val) <= MAX_PAGE):
                         skipped.append(f"`{fallback_name}` → invalid page # `{p_val}` (must be 6 digits in 045800–055000)")
                         continue
@@ -1076,13 +1170,13 @@ with tab_upload:
                         target_kb=target_kb,
                     )
                     page_path.write_text(
-                        f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {selected_subtopic}\npage_number: {p_val}\n-->\n\n# 📓 {t_val}\n",
+                        f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {s_val}\npage_number: {p_val}\n-->\n\n# 📓 {t_val}\n",
                         encoding="utf-8",
                     )
                     if checklist_path:
                         inject_link_into_checklist(
                             checklist_path,
-                            selected_subtopic,
+                            s_val,
                             p_val,
                             page_path.relative_to(BOOKS_DIR).as_posix(),
                         )
