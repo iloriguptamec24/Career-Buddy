@@ -1,6 +1,6 @@
 ## Machine Learning Details (Algorithms, Features & Applied Modeling)
 
-![Machine Learning Lifecycle](../../../assets/ml-lifecycle.png.png)
+![Machine Learning Lifecycle](/assets/ml-lifecycle.png.png)
 
 ### 1. Math & Statistical Foundations for ML
 - **Linear Algebra & Calculus Basics:** Vectors, matrices, dot products, eigenvalues/eigenvectors (for PCA), gradients, and partial derivatives `🟡 Open`
