@@ -1,7 +1,7 @@
 ## Deep Learning Details (PyTorch)
 
 <p align="left">
-  <img src="../assets/DeepLearning.svg" alt="Deep Learning Lifecycle" style="width: 100%; height: auto; display: block;" />
+  <img src="../assets/DeepLearning_v2.png" alt="Deep Learning Lifecycle" style="width: 100%; height: auto; display: block;" />
 </p>
 
 ### Machine Learning vs. Deep Learning (Quick Comparison)
