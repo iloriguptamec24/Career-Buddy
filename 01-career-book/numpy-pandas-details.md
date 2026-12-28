@@ -1,4 +1,11 @@
 ## NumPy & Pandas Details (Data Preprocessing & Analysis)
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College | CampusX |
+| :--- | :--- | :--- |
+| **Python & Data Roadmap (NumPy / Pandas Path)** | <a href="https://www.youtube.com/watch?v=XV-lIaO00H8" target="_blank" rel="noopener noreferrer">Complete Python Learning RoadMap (A to Z)</a> | <a href="https://www.youtube.com/watch?v=kq9Vmg5d7Sk" target="_blank" rel="noopener noreferrer">Pandas Part 1: Introduction to Pandas</a> |
+| **Pandas Series & Core Attributes** | <a href="https://www.youtube.com/watch?v=ERCMXc8x7mc" target="_blank" rel="noopener noreferrer">Python Full Course (Lists, Dicts & File I/O)</a> | <a href="https://www.youtube.com/watch?v=zCDVUyq8lkw" target="_blank" rel="noopener noreferrer">Session 16: Pandas Series (DSMP)</a> |
+| **DataFrames, Inspection & Series Ops** | <a href="https://www.youtube.com/watch?v=q3AuP01daL4" target="_blank" rel="noopener noreferrer">Python Full Course for Beginners</a> | <a href="https://www.youtube.com/watch?v=VZppgndl37A" target="_blank" rel="noopener noreferrer">Pandas Part 3: Important Functions & Attributes</a> \| <a href="https://www.youtube.com/watch?v=KoB-nvqywLM" target="_blank" rel="noopener noreferrer">Pandas Part 8: Series Operations</a> |
 
 ### 1. NumPy Fundamentals
 - **N-Dimensional Arrays (`ndarray`):** Creating arrays (`np.array`, `zeros`, `ones`, `arange`, `linspace`), shapes, dimensions (`ndim`), and data types (`dtype`) `🟡 Open`
