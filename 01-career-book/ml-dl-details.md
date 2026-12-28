@@ -1,5 +1,7 @@
 ## Deep Learning Details (PyTorch)
 
+![Deep Learning Lifecycle](../assets/DeepLearning.svg)
+
 ### 1. Neural Network Foundations
 - **Core Concepts:** Perceptrons, Multi-Layer Perceptrons (MLPs), weights & biases, forward propagation, and loss functions (`MSELoss`, `CrossEntropyLoss`, `BCEWithLogitsLoss`) `🟡 Open`
 - **Activation Functions:** `ReLU`, `LeakyReLU`, `Sigmoid`, `Tanh`, `Softmax`, `GELU`, and vanishing/exploding gradient intuition `🟡 Open`
