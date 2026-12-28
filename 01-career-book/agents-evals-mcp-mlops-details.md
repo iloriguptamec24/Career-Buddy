@@ -1,5 +1,13 @@
 ## Agents, Evals, MCP & MLOps Details (Advanced AI Engineering)
 
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College | CampusX |
+| :--- | :--- | :--- |
+| **Agentic AI & Orchestration (LangGraph)** | <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=4254s" target="_blank" rel="noopener noreferrer">AI Agent (1:10:54)</a> | <a href="http://www.youtube.com/watch?v=31qyMKNB2RA" target="_blank" rel="noopener noreferrer">LangChain vs. LangGraph (State, HITL & Workflows)</a> \| <a href="http://www.youtube.com/watch?v=Ou_v9lk0rxg" target="_blank" rel="noopener noreferrer">Planning & Orchestrator-Worker Agent Project</a> |
+| **MCP (Model Context Protocol)** | <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=3690s" target="_blank" rel="noopener noreferrer">Model Context Protocol (1:01:30)</a> | *(See official <a href="https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro" target="_blank" rel="noopener noreferrer">MCP Docs</a> or <a href="http://www.youtube.com/watch?v=dIb-DujRNEo&t=6762s" target="_blank" rel="noopener noreferrer">Krish Naik: MCP Server from Scratch (1:52:4
+
+
 ### 1. Agentic AI Fundamentals
 - **Agents vs. Workflows:** Deterministic chains/pipelines vs. autonomous agents that plan, act, observe, and iterate `🟡 Open`
 - **Tool Use & Function Calling:** Defining typed tool schemas, parameter validation, handling tool errors, and retry logic `🟡 Open`
