@@ -1,5 +1,16 @@
 ## SQL & Databases Details (Relational DBs & Vector DB Intro)
 
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College | CampusX |
+| :--- | :--- | :--- |
+| **SQL Fundamentals, Keys, Constraints & DDL/DML** | <a href="http://www.youtube.com/watch?v=hlGoQC332VM&t=108s" target="_blank" rel="noopener noreferrer">SQL One Shot (DB, Tables, Keys, Constraints, DDL/DML)</a> | <a href="https://www.youtube.com/watch?v=s6xAVqYdmJ4" target="_blank" rel="noopener noreferrer">DSMP SQL Series (Playlist)</a> |
+| **Querying (`SELECT`, `WHERE`, `GROUP BY`, `HAVING`)** | <a href="http://www.youtube.com/watch?v=hlGoQC332VM&t=4384s" target="_blank" rel="noopener noreferrer">SELECT, WHERE, Limit, Order By & Group By/Having (01:13:04)</a> | <a href="http://www.youtube.com/watch?v=s6xAVqYdmJ4" target="_blank" rel="noopener noreferrer">Session 34: SQL Foundations & Multi-Table Logic</a> |
+| **SQL Joins (`INNER`, `LEFT`, `RIGHT`, `FULL`, `CROSS`)** | <a href="http://www.youtube.com/watch?v=hlGoQC332VM&t=8640s" target="_blank" rel="noopener noreferrer">JOINS in SQL (02:24:00)</a> \| <a href="http://www.youtube.com/watch?v=hlGoQC332VM&t=10283s" target="_blank" rel="noopener noreferrer">UNION (02:51:23)</a> | <a href="http://www.youtube.com/watch?v=s6xAVqYdmJ4&t=1016s" target="_blank" rel="noopener noreferrer">Session 34: SQL Joins (16:56)</a> |
+| **Subqueries, Views & Window Functions** | <a href="http://www.youtube.com/watch?v=hlGoQC332VM&t=10434s" target="_blank" rel="noopener noreferrer">Sub Queries (02:53:54)</a> \| <a href="http://www.youtube.com/watch?v=hlGoQC332VM&t=11486s" target="_blank" rel="noopener noreferrer">MySQL Views (03:11:26)</a> | <a href="http://www.youtube.com/watch?v=3LJ-yWBQBGs" target="_blank" rel="noopener noreferrer">Session 36: Window Functions Pt 1</a> \| <a href="http://www.youtube.com/watch?v=YgizUxmBFK8" target="_blank" rel="noopener noreferrer">Pt 2 (Ranking & Running Totals)</a> \| <a href="http://www.youtube.com/watch?v=e0HQVOdfqlQ" target="_blank" rel="noopener noreferrer">Pt 3 (% Change & Quantiles)</a> |
+| **Vector Databases (Prep for Step 8)** | <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=3113s" target="_blank" rel="noopener noreferrer">Vector Database (51
+
+
 ### 1. Relational Database Fundamentals
 - **Core Concepts:** Tables, rows, columns, primary keys, foreign keys, composite keys, and constraints (`NOT NULL`, `UNIQUE`, `CHECK`, `DEFAULT`) `🟡 Open`
 - **Schema Design & Normalization:** One-to-One, One-to-Many, Many-to-Many relationships; 1NF, 2NF, 3NF (and when to denormalize for analytics) `🟡 Open`
