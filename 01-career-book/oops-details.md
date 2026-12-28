@@ -11,7 +11,7 @@
 
 
 ### 1. Core Building Blocks
-- **Classes & Objects:** Blueprints (`class`) vs. instances, instantiating objects `🟡 Open`
+- **Classes & Objects:** Blueprints (`class`) vs. instances, instantiating objects ([📝 046073](notes/oops/046073.md)) ([📝 046074](notes/oops/046074.md)) ([📝 046075](notes/oops/046075.md)) ([📝 046076](notes/oops/046076.md)) `🟡 Open`
 - **Attributes & Methods:** Instance variables, class variables, instance methods (`self`), `@classmethod` (`cls`), `@staticmethod` `🟡 Open`
 - **Constructors & Destructors:** `__init__()` for setup, `__del__()` basics `🟡 Open`
 
@@ -28,7 +28,7 @@
 - **Mixins & Context Managers:** Reusable mixin classes, `__enter__` and `__exit__` `🟡 Open`
 
 ### 4. Practical Mini-Projects (Build Without AI Help)
-- **Library / Inventory Management System:** Classes for `Book`, `Member`, and `Library` using encapsulation and composition `🟡 Open`
+- **Library / Inventory Management System:** Classes for `Book`, `Member`, and `Library` using encapsulation and composition ([📝 046077](notes/oops/046077.md)) `🟡 Open`
 - **Bank Account Simulator:** Abstract `Account` base class with `SavingsAccount` and `CheckingAccount` subclasses `🟡 Open`
 - **Custom Data Pipeline Wrapper:** A reusable class that loads, validates, and transforms CSV/JSON files using `@property` and dunder methods `🟡 Open`
 

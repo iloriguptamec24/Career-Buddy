@@ -7,6 +7,8 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 | Topic | Pages | Index Link |
 | :--- | :---: | :--- |
 | 1. Python | 19 | [Open Index](python/README.md) |
+| 2. OOPs | 5 | [Open Index](oops/README.md) |
+| 3. NumPy & Pandas | 17 | [Open Index](numpy-pandas/README.md) |
 | 5. SQL & DBs | 37 | [Open Index](sql-dbs/README.md) |
 
 ## All Pages (Sorted by Page Number)
@@ -69,3 +71,25 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 | `046070` | 1. Python | [View Page](python/046070.md) |
 | `046071` | 1. Python | [View Page](python/046071.md) |
 | `046072` | 1. Python | [View Page](python/046072.md) |
+| `046073` | 2. OOPs | [View Page](oops/046073.md) |
+| `046074` | 2. OOPs | [View Page](oops/046074.md) |
+| `046075` | 2. OOPs | [View Page](oops/046075.md) |
+| `046076` | 2. OOPs | [View Page](oops/046076.md) |
+| `046077` | 2. OOPs | [View Page](oops/046077.md) |
+| `046078` | 3. NumPy & Pandas | [View Page](numpy-pandas/046078.md) |
+| `046079` | 3. NumPy & Pandas | [View Page](numpy-pandas/046079.md) |
+| `046080` | 3. NumPy & Pandas | [View Page](numpy-pandas/046080.md) |
+| `046081` | 3. NumPy & Pandas | [View Page](numpy-pandas/046081.md) |
+| `046082` | 3. NumPy & Pandas | [View Page](numpy-pandas/046082.md) |
+| `046083` | 3. NumPy & Pandas | [View Page](numpy-pandas/046083.md) |
+| `046084` | 3. NumPy & Pandas | [View Page](numpy-pandas/046084.md) |
+| `046085` | 3. NumPy & Pandas | [View Page](numpy-pandas/046085.md) |
+| `046086` | 3. NumPy & Pandas | [View Page](numpy-pandas/046086.md) |
+| `046087` | 3. NumPy & Pandas | [View Page](numpy-pandas/046087.md) |
+| `046088` | 3. NumPy & Pandas | [View Page](numpy-pandas/046088.md) |
+| `046089` | 3. NumPy & Pandas | [View Page](numpy-pandas/046089.md) |
+| `046090` | 3. NumPy & Pandas | [View Page](numpy-pandas/046090.md) |
+| `046091` | 3. NumPy & Pandas | [View Page](numpy-pandas/046091.md) |
+| `046092` | 3. NumPy & Pandas | [View Page](numpy-pandas/046092.md) |
+| `046093` | 3. NumPy & Pandas | [View Page](numpy-pandas/046093.md) |
+| `046094` | 3. NumPy & Pandas | [View Page](numpy-pandas/046094.md) |

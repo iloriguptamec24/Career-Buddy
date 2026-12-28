@@ -8,7 +8,7 @@
 | **DataFrames, Inspection & Series Ops** | <a href="https://www.youtube.com/watch?v=q3AuP01daL4" target="_blank" rel="noopener noreferrer">Python Full Course for Beginners</a> | <a href="https://www.youtube.com/watch?v=VZppgndl37A" target="_blank" rel="noopener noreferrer">Pandas Part 3: Important Functions & Attributes</a> \| <a href="https://www.youtube.com/watch?v=KoB-nvqywLM" target="_blank" rel="noopener noreferrer">Pandas Part 8: Series Operations</a> |
 
 ### 1. NumPy Fundamentals
-- **N-Dimensional Arrays (`ndarray`):** Creating arrays (`np.array`, `zeros`, `ones`, `arange`, `linspace`), shapes, dimensions (`ndim`), and data types (`dtype`) `🟡 Open`
+- **N-Dimensional Arrays (`ndarray`):** Creating arrays (`np.array`, `zeros`, `ones`, `arange`, `linspace`), shapes, dimensions (`ndim`), and data types (`dtype`) ([📝 046078](notes/numpy-pandas/046078.md)) ([📝 046079](notes/numpy-pandas/046079.md)) ([📝 046080](notes/numpy-pandas/046080.md)) ([📝 046081](notes/numpy-pandas/046081.md)) ([📝 046082](notes/numpy-pandas/046082.md)) ([📝 046083](notes/numpy-pandas/046083.md)) ([📝 046084](notes/numpy-pandas/046084.md)) ([📝 046085](notes/numpy-pandas/046085.md)) ([📝 046086](notes/numpy-pandas/046086.md)) ([📝 046087](notes/numpy-pandas/046087.md)) ([📝 046088](notes/numpy-pandas/046088.md)) ([📝 046089](notes/numpy-pandas/046089.md)) ([📝 046090](notes/numpy-pandas/046090.md)) ([📝 046091](notes/numpy-pandas/046091.md)) ([📝 046092](notes/numpy-pandas/046092.md)) ([📝 046093](notes/numpy-pandas/046093.md)) `🟡 Open`
 - **Indexing & Slicing:** 1D/2D/3D slicing, boolean masking, fancy indexing `🟡 Open`
 - **Vectorized Operations & Broadcasting:** Element-wise math without loops, broadcasting rules, universal functions (`ufuncs`) `🟡 Open`
 - **Array Manipulation & Stats:** `reshape()`, `flatten()`, `concatenate()`, `vstack()`/`hstack()`, `split()`, `mean()`, `median()`, `std()`, `axis=0` vs. `axis=1` `🟡 Open`
@@ -34,7 +34,7 @@
 ### 5. Practical Mini-Projects (Build Without AI Help)
 - **Messy Sales CSV Cleaner:** Load a raw dataset with missing values, inconsistent dates, and duplicate rows; clean it and export a summary report `🟡 Open`
 - **Multi-Table Join & KPI Analyzer:** Merge orders, customers, and products tables to compute monthly revenue, top categories, and retention metrics using `groupby()` and `pivot_table()` `🟡 Open`
-- **NumPy-to-Pandas Feature Prep:** Normalize/standardize numeric columns using NumPy broadcasting and engineer new features inside a Pandas DataFrame `🟡 Open`
+- **NumPy-to-Pandas Feature Prep:** Normalize/standardize numeric columns using NumPy broadcasting and engineer new features inside a Pandas DataFrame ([📝 046094](notes/numpy-pandas/046094.md)) `🟡 Open`
 
 ---
 
