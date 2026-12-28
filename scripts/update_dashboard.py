@@ -52,13 +52,17 @@ def collect_all_book_pages() -> list[dict]:
     return sorted(pages, key=lambda x: x["code"])
 
 
-def count_topic_notes(folder: str | None) -> int:
+def get_topic_notes_info(folder: str | None) -> tuple[int, Path | None]:
+    """Returns (note_count, first_note_md_path) for a given topic folder."""
     if not folder:
-        return 0
+        return 0, None
     note_dir = NOTES_DIR / folder
     if not note_dir.exists():
-        return 0
-    return len([p for p in note_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name)])
+        return 0, None
+    note_pages = sorted(p for p in note_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
+    if not note_pages:
+        return 0, None
+    return len(note_pages), note_pages[0]
 
 
 def scan_files() -> str:
@@ -89,12 +93,17 @@ def scan_files() -> str:
         for k in totals:
             totals[k] += counts[k]
 
-        notes_count = count_topic_notes(folder)
+        notes_count, first_note = get_topic_notes_info(folder)
         total_notes += notes_count
+        if notes_count > 0 and first_note:
+            notes_cell = f"[📖 {notes_count}]({first_note.as_posix()})"
+        else:
+            notes_cell = "0"
+
         pct = round((counts["done"] / total) * 100)
         rows.append(
             f"| {num_label} | [{title}]({BOOKS_DIR.name}/{md_file.name}) | {total} | "
-            f"{counts['open']} | {counts['in_progress']} | {counts['done']} | {notes_count} | "
+            f"{counts['open']} | {counts['in_progress']} | {counts['done']} | {notes_cell} | "
             f"`{make_progress_bar(pct)}` {pct}% |"
         )
 
