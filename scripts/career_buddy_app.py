@@ -800,6 +800,11 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
     )
 
     pages = sorted(p for p in topic_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
+    sibling_pages_js = json.dumps([
+        {"num": idx_p, "code": p_item.stem, "img": f"images/{p_item.stem}.jpg", "href": p_item.name}
+        for idx_p, p_item in enumerate(pages, start=1)
+    ])
+
     index_rows = []
     for i, page_path in enumerate(pages):
         page_code = page_path.stem
@@ -840,12 +845,93 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
 
         meta_bar = f"> **Topic:** {topic_label} &nbsp;|&nbsp; **Sub-topic:** {subtopic} &nbsp;|&nbsp; **Page:** `{page_code}`"
 
+        multi_page_viewer_html = f"""
+<style>
+  .cb-toolbar {{
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: #0f172a; color: #f8fafc; padding: 10px 14px;
+    border-radius: 10px; border-left: 5px solid #f59e0b; margin: 12px 0;
+  }}
+  .cb-toolbar button {{
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
+  }}
+  .cb-toolbar button.active {{
+    background: #f59e0b; color: #0f172a; border-color: #f59e0b;
+  }}
+  .cb-toolbar button:hover:not(.active) {{ background: #334155; }}
+  .cb-grid {{
+    display: grid; gap: 14px; margin: 14px 0;
+    grid-template-columns: repeat(1, 1fr);
+  }}
+  .cb-card {{
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+    padding: 8px; text-align: center;
+  }}
+  .cb-card img {{ width: 100%; height: auto; border-radius: 4px; display: block; }}
+  .cb-card a {{
+    display: inline-block; margin-top: 6px; font-size: 0.85rem;
+    font-weight: 600; color: #0f172a; text-decoration: none;
+  }}
+</style>
+
+<div class="cb-toolbar">
+  <span><strong>📖 View Mode:</strong></span>
+  <button onclick="cbSetCols(1)" id="cb-btn-1" class="active">1 Page</button>
+  <button onclick="cbSetCols(2)" id="cb-btn-2">2 Pages</button>
+  <button onclick="cbSetCols(3)" id="cb-btn-3">3 Pages</button>
+  <button onclick="cbSetCols(4)" id="cb-btn-4">4 Pages</button>
+  <span style="margin-left:auto; font-size:0.85rem; color:#cbd5e1;" id="cb-status">Showing page {i + 1} of {len(pages)}</span>
+</div>
+
+<div id="cb-page-grid" class="cb-grid">
+  <div class="cb-card">
+    <img src="images/{page_code}.jpg" alt="Page {page_code}" />
+    <a href="{page_code}.html">Page {i + 1} (<code>{page_code}</code>)</a>
+  </div>
+</div>
+
+<script>
+  const CB_PAGES = {sibling_pages_js};
+  const CB_START_IDX = {i};
+
+  function cbSetCols(n) {{
+    const grid = document.getElementById("cb-page-grid");
+    const status = document.getElementById("cb-status");
+    grid.style.gridTemplateColumns = `repeat(${{n}}, 1fr)`;
+    [1, 2, 3, 4].forEach(k => {{
+      const btn = document.getElementById(`cb-btn-${{k}}`);
+      if (btn) btn.classList.toggle("active", k === n);
+    }});
+
+    const slice = CB_PAGES.slice(CB_START_IDX, CB_START_IDX + n);
+    grid.innerHTML = slice.map(p => `
+      <div class="cb-card">
+        <a href="${{p.href.replace('.md', '.html')}}" style="margin:0;">
+          <img src="${{p.img}}" alt="Page ${{p.code}}" />
+        </a>
+        <a href="${{p.href.replace('.md', '.html')}}">Page ${{p.num}} (<code>${{p.code}}</code>)</a>
+      </div>
+    `).join("");
+
+    status.textContent = slice.length > 1
+      ? `Showing pages ${{slice[0].num}}–${{slice[slice.length - 1].num}} of ${{CB_PAGES.length}}`
+      : `Showing page ${{slice[0].num}} of ${{CB_PAGES.length}}`;
+    localStorage.setItem("cb_read_cols", String(n));
+  }}
+
+  const savedCols = parseInt(localStorage.getItem("cb_read_cols") || "1", 10);
+  if ([2, 3, 4].includes(savedCols)) cbSetCols(savedCols);
+</script>
+"""
+
         page_path.write_text(
             f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {subtopic}\npage_number: {page_code}\n-->\n\n"
             f"{top_home_bar}\n\n"
             f"# 📓 {title}\n\n"
             f"{meta_bar}\n\n"
-            f"{nav_bar}\n\n---\n\n![Page {page_code}](images/{page_code}.jpg)\n\n---\n\n"
+            f"{nav_bar}\n\n---\n\n"
+            f"{multi_page_viewer_html}\n\n---\n\n"
             f"{nav_bar}\n\n"
             f"{running_pages_bar}\n",
             encoding="utf-8",
@@ -1441,17 +1527,17 @@ with tab_book:
                 f"&nbsp;|&nbsp; **{len(all_pages)} page(s)**"
             )
 
-            rc1, rc2, rc3, rc4, rc5, rc6 = st.columns([2.2, 1.2, 0.9, 0.9, 0.9, 1.2])
-            spread_mode = rc1.radio("Layout", ["Single Page", "2 Pages"], horizontal=True)
+            rc1, rc2, rc3, rc4, rc5, rc6 = st.columns([3.0, 1.1, 0.9, 0.8, 0.9, 1.1])
+            spread_mode = rc1.radio("Layout", ["Single", "2 Pages", "3 Pages", "4 Pages"], horizontal=True)
             rotate_deg = rc2.selectbox("Rotate", [0, 90, 180, 270], format_func=lambda d: f"{d}°")
 
-            if rc3.button("➖ Zoom Out", use_container_width=True):
+            if rc3.button("➖ Zoom", use_container_width=True):
                 st.session_state["reader_zoom"] = max(40, st.session_state["reader_zoom"] - 15)
                 st.rerun()
-            if rc4.button("🔄 100%", use_container_width=True):
+            if rc4.button("100%", use_container_width=True):
                 st.session_state["reader_zoom"] = 100
                 st.rerun()
-            if rc5.button("➕ Zoom In", use_container_width=True):
+            if rc5.button("➕ Zoom", use_container_width=True):
                 st.session_state["reader_zoom"] = min(250, st.session_state["reader_zoom"] + 15)
                 st.rerun()
 
@@ -1469,7 +1555,8 @@ with tab_book:
             st.caption(f"Current Zoom: **{img_width_pct}%**  •  Layout: **{spread_mode}**")
 
             idx = st.session_state["book_idx"]
-            step = 2 if spread_mode == "2 Pages" else 1
+            step_map = {"Single": 1, "2 Pages": 2, "3 Pages": 3, "4 Pages": 4}
+            step = step_map[spread_mode]
 
             n1, n2, n3, n4, n5 = st.columns([1, 1, 3, 1, 1])
             if n1.button("⏮ First", disabled=idx == 0, use_container_width=True):
@@ -1521,7 +1608,8 @@ with tab_book:
                     img = Image.open(p_info["img_path"])
                     if rotate_deg != 0:
                         img = img.rotate(-rotate_deg, expand=True)
-                    base_w = 560 if spread_mode == "2 Pages" else 880
+                    base_w_map = {1: 880, 2: 560, 3: 390, 4: 300}
+                    base_w = base_w_map[step]
                     display_w = int(base_w * (img_width_pct / 100))
                     st.image(img, width=display_w)
                 else:
@@ -1630,14 +1718,14 @@ with tab_book:
                         st.info(f"📝 **Margin Note:** {existing_note}")
                     st.caption("🔒 Unlock Admin Access in the sidebar to bookmark, edit, delete, or add margin notes.")
 
-            if spread_mode == "2 Pages" and idx + 1 < len(all_pages):
-                left_col, right_col = st.columns(2)
-                with left_col:
-                    render_single_page(all_pages[idx])
-                with right_col:
-                    render_single_page(all_pages[idx + 1])
+            visible_pages = all_pages[idx : idx + step]
+            if len(visible_pages) > 1:
+                cols = st.columns(len(visible_pages))
+                for col, p_item in zip(cols, visible_pages):
+                    with col:
+                        render_single_page(p_item)
             else:
-                render_single_page(all_pages[idx])
+                render_single_page(visible_pages[0])
 
     # ---------- 4. TRASH / RECYCLE BIN (Edit Guarded) ----------
     else:
