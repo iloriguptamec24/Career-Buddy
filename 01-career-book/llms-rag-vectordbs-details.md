@@ -1,5 +1,13 @@
 ## LLMs, RAG & Vector DBs Details (AI Application Engineering)
 
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College | CampusX |
+| :--- | :--- | :--- |
+| **LLM Fundamentals (Tokens, Context Window & Roles)** | <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=901s" target="_blank" rel="noopener noreferrer">LLMs (15:01)</a> \| <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=1091s" target="_blank" rel="noopener noreferrer">Tokens (18:11)</a> \| <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=1287s" target="_blank" rel="noopener noreferrer">Context Window (21:27)</a> | <a href="http://www.youtube.com/watch?v=dQgsHROf8Cw&t=2095s" target="_blank" rel="noopener noreferrer">LLM 101 & APIs (34:55)</a> |
+| **Embeddings & Vector Databases (Chroma / FAISS)** | <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=1533s" target="_blank" rel="noopener noreferrer">Vectors & Embeddings (25:33)</a> \| <a href="https://www.youtube.com/watch?v=bZxAKA69xqg&t=3113s" target="_blank" rel="noopener noreferrer">Vector Database (51:53)</a> | <a href="http://www.youtube.com/watch?v=k13WK0bxQP0" target="_blank" rel="noopener noreferrer">
+  
+
 ### 1. LLM Fundamentals & APIs
 - **How LLMs Work (High-Level):** Tokens, tokenization, context windows, temperature / top-p sampling, system vs. user vs. assistant roles `🟡 Open`
 - **Working with LLM APIs:** Calling OpenAI, Gemini, or Anthropic APIs via Python SDKs; streaming responses; handling rate limits (429 retries / backoff) and token/cost tracking `🟡 Open`
