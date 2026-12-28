@@ -811,10 +811,14 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
             f"[📚 Master Book](../BOOK_INDEX.md){checklist_link}{next_link}"
         )
 
+        meta_bar = f"> **Topic:** {topic_label} &nbsp;|&nbsp; **Sub-topic:** {subtopic} &nbsp;|&nbsp; **Page:** `{page_code}`"
+
         page_path.write_text(
             f"<!--\ntopic_file: {target_md_name or 'others'}\nmaps_to: {subtopic}\npage_number: {page_code}\n-->\n\n"
             f"{top_home_bar}\n\n"
-            f"# 📓 {title}\n\n{nav_bar}\n\n---\n\n![Page {page_code}](images/{page_code}.jpg)\n\n---\n\n{nav_bar}\n",
+            f"# 📓 {title}\n\n"
+            f"{meta_bar}\n\n"
+            f"{nav_bar}\n\n---\n\n![Page {page_code}](images/{page_code}.jpg)\n\n---\n\n{nav_bar}\n",
             encoding="utf-8",
         )
         index_rows.append(f"| [{page_code}]({page_code}.md) | {subtopic} | {title} |")
