@@ -11,11 +11,11 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 | # | Topic | Total | 🟡 Open | 🔵 In Progress | 🟢 Done | 📓 Notes | Progress |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | [Python](01-career-book/python-details.md) | 14 | 6 | 1 | 7 | 19 | `█████░░░░░` 50% |
-| 2 | [OOPs](01-career-book/oops-details.md) | 14 | 14 | 0 | 0 | 5 | `░░░░░░░░░░` 0% |
-| 3 | [NumPy & Pandas](01-career-book/numpy-pandas-details.md) | 19 | 19 | 0 | 0 | 38 | `░░░░░░░░░░` 0% |
-| 4 | [Matplotlib & Seaborn](01-career-book/matplotlib-seaborn-details.md) | 17 | 17 | 0 | 0 | 19 | `░░░░░░░░░░` 0% |
-| 5 | [SQL & DBs](01-career-book/sql-dbs-details.md) | 18 | 18 | 0 | 0 | 37 | `░░░░░░░░░░` 0% |
+| 1 | [Python](01-career-book/python-details.md) | 14 | 6 | 1 | 7 | [📖 19](01-career-book/notes/python/046054.md) | `█████░░░░░` 50% |
+| 2 | [OOPs](01-career-book/oops-details.md) | 14 | 14 | 0 | 0 | [📖 5](01-career-book/notes/oops/046073.md) | `░░░░░░░░░░` 0% |
+| 3 | [NumPy & Pandas](01-career-book/numpy-pandas-details.md) | 19 | 19 | 0 | 0 | [📖 38](01-career-book/notes/numpy-pandas/046078.md) | `░░░░░░░░░░` 0% |
+| 4 | [Matplotlib & Seaborn](01-career-book/matplotlib-seaborn-details.md) | 17 | 17 | 0 | 0 | [📖 19](01-career-book/notes/matplotlib-seaborn/046121.md) | `░░░░░░░░░░` 0% |
+| 5 | [SQL & DBs](01-career-book/sql-dbs-details.md) | 18 | 18 | 0 | 0 | [📖 37](01-career-book/notes/sql-dbs/045902.md) | `░░░░░░░░░░` 0% |
 | 6 | [Deep Learning (PyTorch)](01-career-book/ml-dl-details.md) | 19 | 19 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 7 | [Machine Learning](01-career-book/machine-learning-details.md) | 15 | 15 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
 | 8 | [Git & GitHub](01-career-book/git-github-details.md) | 19 | 19 | 0 | 0 | 0 | `░░░░░░░░░░` 0% |
