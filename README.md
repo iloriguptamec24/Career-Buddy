@@ -4,7 +4,6 @@ A structured **Career Playbook & AI/ML Learning Roadmap** featuring interactive 
 
 ---
 ## Progress Dashboard
-> **📚 Read Handwritten Notes Book:** [📖 Open Master Book Index](01-career-book/notes/BOOK_INDEX.md) &nbsp;|&nbsp; [▶ Start Reading](01-career-book/notes/BOOK_INDEX.md)
 
 <!-- DASHBOARD_START -->
 
