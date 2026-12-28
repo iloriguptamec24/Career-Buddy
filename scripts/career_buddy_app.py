@@ -824,6 +824,20 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
             f"[📚 Master Book](../BOOK_INDEX.md){checklist_link}{next_link}"
         )
 
+        # Running page numbers (1 to N) across the topic with current page bolded
+        running_nums = []
+        for idx_p, p_item in enumerate(pages, start=1):
+            if p_item.stem == page_code:
+                running_nums.append(f"**[{idx_p}]**")
+            else:
+                running_nums.append(f"[{idx_p}]({p_item.name})")
+        topic_end_link = f"[📂 {topic_label}](README.md)"
+        if target_md_name:
+            topic_end_link += f" · [✅ Checklist](../../{target_md_name})"
+        running_pages_bar = (
+            f"**Pages:** {' · '.join(running_nums)} &nbsp;|&nbsp; {topic_end_link}"
+        )
+
         meta_bar = f"> **Topic:** {topic_label} &nbsp;|&nbsp; **Sub-topic:** {subtopic} &nbsp;|&nbsp; **Page:** `{page_code}`"
 
         page_path.write_text(
@@ -831,7 +845,9 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
             f"{top_home_bar}\n\n"
             f"# 📓 {title}\n\n"
             f"{meta_bar}\n\n"
-            f"{nav_bar}\n\n---\n\n![Page {page_code}](images/{page_code}.jpg)\n\n---\n\n{nav_bar}\n",
+            f"{nav_bar}\n\n---\n\n![Page {page_code}](images/{page_code}.jpg)\n\n---\n\n"
+            f"{nav_bar}\n\n"
+            f"{running_pages_bar}\n",
             encoding="utf-8",
         )
         index_rows.append(f"| [{page_code}]({page_code}.md) | {subtopic} | {title} |")
