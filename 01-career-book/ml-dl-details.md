@@ -1,6 +1,21 @@
 ## Deep Learning Details (PyTorch)
 
-![Deep Learning Lifecycle](../assets/DeepLearning.svg)
+<p align="left">
+  <img src="../assets/DeepLearning.svg" alt="Deep Learning Lifecycle" style="width: 100%; height: auto; display: block;" />
+</p>
+
+### Machine Learning vs. Deep Learning (Quick Comparison)
+
+| Stage | Machine Learning (ML) | Deep Learning (DL) |
+| :--- | :--- | :--- |
+| **Data Needed** | Works well on smaller, structured/tabular datasets (CSVs, SQL tables). | Usually needs massive unstructured datasets (images, audio, text, video). |
+| **Feature Extraction** | **Manual.** You decide and engineer the useful clues (e.g., binning, target encoding, lag features). | **Automatic.** Neural layers learn features on their own directly from raw data. |
+| **Model Selection** | Pick an algorithm (Linear Regression, Random Forest, XGBoost, SVM). | Design a neural network **architecture** (CNN, RNN, Transformer layers & activations). |
+| **Training** | Fast; often runs on a standard CPU. | Compute-heavy; relies on **Forward Propagation + Loss + Backpropagation** over many epochs on GPUs/TPUs. |
+| **Tuning** | Hyperparameters like tree depth, `k`, regularization strength. | Learning rate, batch size, epochs, dropout, number of layers/neurons. |
+| **Explainability** | Easier to interpret (coefficients, SHAP, feature importance). | Harder ("black box"), requires specialized attention/attribution tools. |
+
+---
 
 ### 1. Neural Network Foundations
 - **Core Concepts:** Perceptrons, Multi-Layer Perceptrons (MLPs), weights & biases, forward propagation, and loss functions (`MSELoss`, `CrossEntropyLoss`, `BCEWithLogitsLoss`) `🟡 Open`
