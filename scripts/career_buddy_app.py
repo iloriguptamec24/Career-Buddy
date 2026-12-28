@@ -217,17 +217,9 @@ def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
     overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
 
     all_pages = collect_all_book_pages()
-    first_page_link = (
-        f"[▶ Start Reading (Page {all_pages[0]['code']})]"
-        f"({all_pages[0]['md_path'].as_posix()})"
-        if all_pages
-        else "*No notes uploaded yet*"
-    )
-
     book_banner = "\n".join([
         "> **📚 Read Handwritten Notes Book:** "
         f"[📖 Open Master Book Index]({BOOKS_DIR.name}/notes/BOOK_INDEX.md) "
-        f"&nbsp;|&nbsp; {first_page_link} "
         f"&nbsp;|&nbsp; **{len(all_pages)} page(s)**",
         "",
     ])
@@ -791,14 +783,6 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
     if not topic_dir.exists():
         return
 
-    all_pages_sorted = collect_all_book_pages()
-    first_code = all_pages_sorted[0]["code"] if all_pages_sorted else "045800"
-    first_rel = (
-        f"../{all_pages_sorted[0]['folder']}/{first_code}.md"
-        if all_pages_sorted
-        else "../BOOK_INDEX.md"
-    )
-
     pages = sorted(p for p in topic_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
     sibling_pages_js = json.dumps([
         {"num": idx_p, "code": p_item.stem, "img": f"images/{p_item.stem}.jpg", "href": p_item.name}
@@ -819,10 +803,9 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
         checklist_link = f" | [Checklist](../../{target_md_name})" if target_md_name else ""
 
         top_home_bar = (
-            f"[🏠 README.md](../../../README.md) &nbsp;|&nbsp; "
+            f"[⬅ Back to Roadmap](../../../README.md) &nbsp;|&nbsp; "
             f"**📚 Read Handwritten Notes Book:** "
-            f"[📖 Open Master Book Index](../BOOK_INDEX.md) &nbsp;|&nbsp; "
-            f"[▶ Start Reading (Page {first_code})]({first_rel})"
+            f"[📖 Open Master Book Index](../BOOK_INDEX.md)"
         )
         nav_bar = (
             f"{prev_link}[🏠 Topic Index](README.md) | "
@@ -939,10 +922,9 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
         index_rows.append(f"| [{page_code}]({page_code}.md) | {subtopic} | {title} |")
 
     readme_lines = [
-        f"[🏠 README.md](../../../README.md) &nbsp;|&nbsp; "
+        f"[⬅ Back to Roadmap](../../../README.md) &nbsp;|&nbsp; "
         f"**📚 Read Handwritten Notes Book:** "
-        f"[📖 Open Master Book Index](../BOOK_INDEX.md) &nbsp;|&nbsp; "
-        f"[▶ Start Reading (Page {first_code})]({first_rel})",
+        f"[📖 Open Master Book Index](../BOOK_INDEX.md)",
         "",
         f"# 📓 {topic_label} — Handwritten Notebook",
         "",
@@ -959,7 +941,7 @@ def rebuild_topic_book(topic_label: str, folder_name: str, target_md_name: str |
 def rebuild_all_books():
     NOTES_DIR.mkdir(parents=True, exist_ok=True)
     sections = [
-        "[🏠 README.md](../../README.md) &nbsp;|&nbsp; **📚 Read Handwritten Notes Book**",
+        "[⬅ Back to Roadmap](../../README.md) &nbsp;|&nbsp; **📚 Read Handwritten Notes Book**",
         "",
         "# 📚 Career-Buddy Handwritten Notes Book",
         "",
@@ -1520,11 +1502,9 @@ with tab_book:
             if "reader_zoom" not in st.session_state:
                 st.session_state["reader_zoom"] = 100
 
-            first_code = all_pages[0]["code"]
             st.markdown(
-                f"🏠 **README.md** &nbsp;|&nbsp; **📚 Read Handwritten Notes Book:** "
-                f"📖 Open Master Book Index &nbsp;|&nbsp; ▶ Start Reading (Page `{first_code}`) "
-                f"&nbsp;|&nbsp; **{len(all_pages)} page(s)**"
+                f"⬅ **Back to Roadmap** &nbsp;|&nbsp; **📚 Read Handwritten Notes Book:** "
+                f"📖 Open Master Book Index &nbsp;|&nbsp; **{len(all_pages)} page(s)**"
             )
 
             rc1, rc2, rc3, rc4, rc5, rc6 = st.columns([3.0, 1.1, 0.9, 0.8, 0.9, 1.1])

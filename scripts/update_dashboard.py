@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 
+# ---------- CONFIG ----------
 BOOKS_DIR = Path("01-career-book")
 NOTES_DIR = BOOKS_DIR / "notes"
 README_PATH = Path("README.md")
@@ -8,7 +9,6 @@ README_PATH = Path("README.md")
 START_MARKER = "<!-- DASHBOARD_START -->"
 END_MARKER = "<!-- DASHBOARD_END -->"
 
-# Ordered roadmap mapping: (filename, topic_number, display_title, notes_folder)
 TOPIC_ORDER = [
     ("python-details.md", 1, "Python", "python"),
     ("oops-details.md", 2, "OOPs", "oops"),
@@ -34,105 +34,71 @@ def make_progress_bar(pct: int, length: int = 10) -> str:
     return "█" * filled + "░" * (length - filled)
 
 
-def collect_all_book_pages() -> list[dict]:
-    """Collects all 6-digit handwritten note pages across all topic folders + others."""
-    pages = []
-    folders = [folder for _, _, _, folder in TOPIC_ORDER] + ["others"]
-    for folder in folders:
-        tdir = NOTES_DIR / folder
-        if not tdir.exists():
+def count_file_statuses(md_file: Path) -> dict:
+    counts = {k: 0 for k in STATUS_PATTERNS}
+    for line in md_file.read_text(encoding="utf-8").splitlines():
+        if not line.lstrip().startswith(("-", "*")):
             continue
-        for p in sorted(tdir.glob("*.md")):
+        for key, pattern in STATUS_PATTERNS.items():
+            if pattern.search(line):
+                counts[key] += 1
+                break
+    return counts
+
+
+def collect_all_book_pages() -> list[Path]:
+    pages = []
+    if not NOTES_DIR.exists():
+        return pages
+    for topic_dir in sorted(NOTES_DIR.iterdir()):
+        if not topic_dir.is_dir() or topic_dir.name.startswith("."):
+            continue
+        for p in sorted(topic_dir.glob("*.md")):
             if re.fullmatch(r"\d{6}\.md", p.name):
-                pages.append({
-                    "code": p.stem,
-                    "folder": folder,
-                    "md_path": p,
-                })
-    return sorted(pages, key=lambda x: x["code"])
+                pages.append(p)
+    return sorted(pages, key=lambda x: x.stem)
 
 
-def get_topic_notes_info(folder: str | None) -> tuple[int, Path | None]:
-    """Returns (note_count, first_note_md_path) for a given topic folder."""
-    if not folder:
-        return 0, None
-    note_dir = NOTES_DIR / folder
-    if not note_dir.exists():
-        return 0, None
-    note_pages = sorted(p for p in note_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
-    if not note_pages:
-        return 0, None
-    return len(note_pages), note_pages[0]
-
-
-def scan_files() -> str:
+def scan_files():
     rows = []
     totals = {"open": 0, "in_progress": 0, "done": 0}
     total_notes = 0
-    seen = set()
 
-    def process_file(md_file: Path, num_label: str, title: str, folder: str | None):
-        nonlocal total_notes
+    for filename, num, title, folder in TOPIC_ORDER:
+        md_file = BOOKS_DIR / filename
         if not md_file.exists():
-            return
-        content = md_file.read_text(encoding="utf-8")
-        counts = {k: 0 for k in STATUS_PATTERNS}
-
-        for line in content.splitlines():
-            if not line.lstrip().startswith(("-", "*")):
-                continue
-            for key, pattern in STATUS_PATTERNS.items():
-                if pattern.search(line):
-                    counts[key] += 1
-                    break
-
+            continue
+        counts = count_file_statuses(md_file)
         total = sum(counts.values())
         if total == 0:
-            return
-
+            continue
         for k in totals:
             totals[k] += counts[k]
 
-        notes_count, first_note = get_topic_notes_info(folder)
+        note_dir = NOTES_DIR / folder
+        note_pages = (
+            sorted(p for p in note_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
+            if note_dir.exists()
+            else []
+        )
+        notes_count = len(note_pages)
         total_notes += notes_count
-        if notes_count > 0 and first_note:
-            notes_cell = f"[📖 {notes_count}]({first_note.as_posix()})"
-        else:
-            notes_cell = "0"
+        notes_cell = f"[📖 {notes_count}]({note_pages[0].as_posix()})" if note_pages else "0"
 
         pct = round((counts["done"] / total) * 100)
         rows.append(
-            f"| {num_label} | [{title}]({BOOKS_DIR.name}/{md_file.name}) | {total} | "
+            f"| {num} | [{title}]({BOOKS_DIR.name}/{filename}) | {total} | "
             f"{counts['open']} | {counts['in_progress']} | {counts['done']} | {notes_cell} | "
             f"`{make_progress_bar(pct)}` {pct}% |"
         )
-
-    # 1. Process mapped roadmap topics in order 1 -> 10
-    for filename, num, title, folder in TOPIC_ORDER:
-        seen.add(filename)
-        process_file(BOOKS_DIR / filename, str(num), title, folder)
-
-    # 2. Catch any extra .md files added later in 01-career-book/
-    for md_file in sorted(BOOKS_DIR.glob("*.md")):
-        if md_file.name not in seen:
-            fallback_title = md_file.stem.replace("-details", "").replace("-", " ").title()
-            process_file(md_file, "-", fallback_title, None)
 
     grand_total = sum(totals.values())
     overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
 
     all_pages = collect_all_book_pages()
-    first_page_link = (
-        f"[▶ Start Reading (Page {all_pages[0]['code']})]"
-        f"({all_pages[0]['md_path'].as_posix()})"
-        if all_pages
-        else "*No notes uploaded yet*"
-    )
-
     book_banner = "\n".join([
         "> **📚 Read Handwritten Notes Book:** "
         f"[📖 Open Master Book Index]({BOOKS_DIR.name}/notes/BOOK_INDEX.md) "
-        f"&nbsp;|&nbsp; {first_page_link} "
         f"&nbsp;|&nbsp; **{len(all_pages)} page(s)**",
         "",
     ])
@@ -145,24 +111,18 @@ def scan_files() -> str:
         f"**{totals['in_progress']}** | **{totals['done']}** | **{total_notes}** | "
         f"`{make_progress_bar(overall_pct)}` **{overall_pct}%** |",
     ])
-    return f"{book_banner}\n{table}"
 
-
-def update_readme(dashboard_md: str):
     readme = README_PATH.read_text(encoding="utf-8") if README_PATH.exists() else "# Career-Buddy\n"
-    pattern = re.compile(
-        rf"{re.escape(START_MARKER)}.*?{re.escape(END_MARKER)}",
-        re.DOTALL,
+    pattern = re.compile(rf"{re.escape(START_MARKER)}.*?{re.escape(END_MARKER)}", re.DOTALL)
+    replacement = f"{START_MARKER}\n\n{book_banner}\n{table}\n\n{END_MARKER}"
+    updated = (
+        pattern.sub(replacement, readme)
+        if pattern.search(readme)
+        else f"{readme.rstrip()}\n\n## Progress Dashboard\n\n{replacement}\n"
     )
-    replacement = f"{START_MARKER}\n\n{dashboard_md}\n\n{END_MARKER}"
-
-    if pattern.search(readme):
-        updated = pattern.sub(replacement, readme)
-    else:
-        updated = readme.rstrip() + f"\n\n## Progress Dashboard\n\n{replacement}\n"
-
     README_PATH.write_text(updated, encoding="utf-8")
+    print(f"Updated {README_PATH} — {grand_total} checklist items, {len(all_pages)} note page(s).")
 
 
 if __name__ == "__main__":
-    update_readme(scan_files())
+    scan_files()
