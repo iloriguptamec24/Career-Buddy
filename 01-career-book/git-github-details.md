@@ -1,5 +1,14 @@
 ## Git & GitHub Details (Version Control & Collaboration)
 
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College | CampusX |
+| :--- | :--- | :--- |
+| **Git & GitHub Basics (Intro)** | <a href="http://www.youtube.com/watch?v=Ez8F0nW6S-w" target="_blank" rel="noopener noreferrer">Complete Git and GitHub Tutorial for Beginners</a> | <a href="http://www.youtube.com/watch?v=tRctqKXhoow" target="_blank" rel="noopener noreferrer">Git & GitHub Part 1: Introduction</a> |
+| **Core Commands (`init`, `add`, `.gitignore`, `push`)** | <a href="http://www.youtube.com/watch?v=Ez8F0nW6S-w" target="_blank" rel="noopener noreferrer">Complete Git and GitHub Tutorial (Full Workflow)</a> | <a href="http://www.youtube.com/watch?v=wQA_vWo-WtA&t=105s" target="_blank" rel="noopener noreferrer">git init (01:45)</a> \| <a href="http://www.youtube.com/watch?v=wQA_vWo-WtA&t=775s" target="_blank" rel="noopener noreferrer">git add & .gitignore (12:55)</a> \| <a href="http://www.youtube.com/watch?v=wQA_vWo-WtA&t=2400s" target="_blank" rel="noopener noreferrer">GitHub & Push (40:00)</a> |
+| **Tips, Hacks & Productivity** | <a href="http://www.youtube.com/watch?v=B67X9xtOyuI" target="_blank" rel="noopener noreferrer">5 GitHub Hacks that you should know</a> | <a href="http://www.youtube.com/watch?v=wQA_vWo-WtA" target="_blank" rel="noopener noreferrer">Session on Git and GitHub (50m)</a> |
+
+
 ### 1. Git Core Concepts & Local Workflow
 - **Version Control Basics:** Working directory, staging area (index), local repository, remote repository `🟡 Open`
 - **Starting & Inspecting:** `git init`, `git clone`, `git status`, `git log --oneline --graph`, `git diff` `🟡 Open`
