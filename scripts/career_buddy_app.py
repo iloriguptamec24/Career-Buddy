@@ -191,12 +191,25 @@ def update_line_status(md_path: Path, line_idx: int, new_status: str):
 def sync_readme_dashboard(df: pd.DataFrame, totals: dict):
     rows = []
     total_notes = int(df["Notes"].sum()) if not df.empty and "Notes" in df.columns else 0
+    folder_map = {f: folder for f, _, _, folder in TOPIC_ORDER}
+
     for _, r in df.iterrows():
         pct = int(r["Progress %"])
         notes_count = int(r.get("Notes", 0))
+        folder = folder_map.get(r["File"])
+        if notes_count > 0 and folder:
+            note_dir = NOTES_DIR / folder
+            note_pages = sorted(p for p in note_dir.glob("*.md") if re.fullmatch(r"\d{6}\.md", p.name))
+            if note_pages:
+                notes_cell = f"[📖 {notes_count}]({note_pages[0].as_posix()})"
+            else:
+                notes_cell = str(notes_count)
+        else:
+            notes_cell = "0"
+
         rows.append(
             f"| {r['#']} | [{r['Topic']}]({BOOKS_DIR.name}/{r['File']}) | {r['Total']} | "
-            f"{r['Open']} | {r['In Progress']} | {r['Done']} | {notes_count} | "
+            f"{r['Open']} | {r['In Progress']} | {r['Done']} | {notes_cell} | "
             f"`{make_progress_bar(pct)}` {pct}% |"
         )
 
@@ -596,7 +609,7 @@ def detect_page_number_from_box(image_file, box_pct: tuple[int, int, int, int]) 
             result["raw_text"] = f"Gemini error: {e}"
 
     try:
-        import pytesseract
+        import pytesseract  # type: ignore[import-not-found]
 
         for cfg in (
             "--psm 6 -c tessedit_char_whitelist=0123456789",
@@ -901,7 +914,7 @@ df, totals = scan_progress()
 grand_total = sum(totals.values())
 overall_pct = round((totals["done"] / grand_total) * 100) if grand_total else 0
 
-# --- TAB 1: PROGRESS DASHBOARD (Read-Only) ---
+# --- TAB 1: PROGRESS DASHBOARD (Read-Only + Quick Book Reading Links) ---
 with tab_dash:
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("Total Items", grand_total)
@@ -911,7 +924,29 @@ with tab_dash:
     c5.metric("Completion", f"{overall_pct}%")
 
     if not df.empty:
+        all_pages_dash = collect_all_book_pages()
         st.dataframe(df.drop(columns=["File"]), use_container_width=True, hide_index=True)
+
+        topics_with_notes = df[df["Notes"] > 0]
+        if not topics_with_notes.empty:
+            st.caption("📖 **Jump directly to Book Reading Mode:**")
+            btn_cols = st.columns(min(len(topics_with_notes), 5))
+            for i, (_, r) in enumerate(topics_with_notes.iterrows()):
+                folder = next(fld for f, _, _, fld in TOPIC_ORDER if f == r["File"])
+                first_idx = next(
+                    (idx for idx, p in enumerate(all_pages_dash) if p["folder"] == folder),
+                    None,
+                )
+                if first_idx is not None:
+                    with btn_cols[i % len(btn_cols)]:
+                        if st.button(f"📖 {r['Topic']} ({r['Notes']})", key=f"dash_read_{folder}", use_container_width=True):
+                            st.session_state["book_idx"] = first_idx
+                            st.session_state["book_section"] = "📖 Read Book"
+                            st.info(
+                                f"Loaded **{r['Topic']}** (Page `{all_pages_dash[first_idx]['code']}`). "
+                                "Click the **📖 Book Viewer & Index** tab above to read."
+                            )
+
         st.subheader("Status Breakdown by Topic")
         chart_df = df.set_index("Topic")[["Open", "In Progress", "Done"]]
         st.bar_chart(chart_df)
