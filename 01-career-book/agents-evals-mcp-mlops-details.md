@@ -3,7 +3,7 @@
 
 ## Agents, Evals, MCP & MLOps Details (Advanced AI Engineering)
 
-### Side-by-Side Video Reference (Apna College vs. CampusX)
+### Side-by-Side Video Reference (Apna College vs. CampusX) 
 
 | Topic | Apna College | CampusX |
 | :--- | :--- | :--- |
