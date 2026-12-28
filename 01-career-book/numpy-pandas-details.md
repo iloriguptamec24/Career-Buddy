@@ -15,7 +15,7 @@
 - **Indexing & Slicing:** 1D/2D/3D slicing, boolean masking, fancy indexing `🟡 Open`
 - **Vectorized Operations & Broadcasting:** Element-wise math without loops, broadcasting rules, universal functions (`ufuncs`) `🟡 Open`
 - **Array Manipulation & Stats:** `reshape()`, `flatten()`, `concatenate()`, `vstack()`/`hstack()`, `split()`, `mean()`, `median()`, `std()`, `axis=0` vs. `axis=1` `🟡 Open`
-- **Random & Linear Algebra Basics:** `np.random.default_rng()`, dot product (`@` / `np.dot`), matrix transpose `🟡 Open`
+- **Random & Linear Algebra Basics:** `np.random.default_rng()`, dot product (`@` / `np.dot`), matrix transpose ([📝 046120](notes/numpy-pandas/046120.md)) ([📝 046119](notes/numpy-pandas/046119.md)) ([📝 046118](notes/numpy-pandas/046118.md)) ([📝 046117](notes/numpy-pandas/046117.md)) ([📝 046116](notes/numpy-pandas/046116.md)) ([📝 046115](notes/numpy-pandas/046115.md)) ([📝 046114](notes/numpy-pandas/046114.md)) ([📝 046113](notes/numpy-pandas/046113.md)) ([📝 046112](notes/numpy-pandas/046112.md)) ([📝 046111](notes/numpy-pandas/046111.md)) ([📝 046110](notes/numpy-pandas/046110.md)) ([📝 046109](notes/numpy-pandas/046109.md)) ([📝 046103](notes/numpy-pandas/046103.md)) ([📝 046102](notes/numpy-pandas/046102.md)) ([📝 046101](notes/numpy-pandas/046101.md)) ([📝 046100](notes/numpy-pandas/046100.md)) ([📝 046099](notes/numpy-pandas/046099.md)) ([📝 046098](notes/numpy-pandas/046098.md)) ([📝 046097](notes/numpy-pandas/046097.md)) ([📝 046096](notes/numpy-pandas/046096.md)) ([📝 046095](notes/numpy-pandas/046095.md)) `🟡 Open`
 
 ### 2. Pandas Core Structures & I/O
 - **Series & DataFrames:** Creating from dicts, lists, and NumPy arrays; understanding index and column labels `🟡 Open`

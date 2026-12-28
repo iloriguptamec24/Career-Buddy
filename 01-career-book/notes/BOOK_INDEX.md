@@ -6,9 +6,11 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 
 | Topic | Pages | Index Link |
 | :--- | :---: | :--- |
+| Others | 5 | [Open Index](others/README.md) |
 | 1. Python | 19 | [Open Index](python/README.md) |
 | 2. OOPs | 5 | [Open Index](oops/README.md) |
-| 3. NumPy & Pandas | 17 | [Open Index](numpy-pandas/README.md) |
+| 3. NumPy & Pandas | 38 | [Open Index](numpy-pandas/README.md) |
+| 4. Matplotlib & Seaborn | 19 | [Open Index](matplotlib-seaborn/README.md) |
 | 5. SQL & DBs | 37 | [Open Index](sql-dbs/README.md) |
 
 ## All Pages (Sorted by Page Number)
@@ -93,3 +95,48 @@ Complete indexed notebook across all topics (pages `045800` – `055000`).
 | `046092` | 3. NumPy & Pandas | [View Page](numpy-pandas/046092.md) |
 | `046093` | 3. NumPy & Pandas | [View Page](numpy-pandas/046093.md) |
 | `046094` | 3. NumPy & Pandas | [View Page](numpy-pandas/046094.md) |
+| `046095` | 3. NumPy & Pandas | [View Page](numpy-pandas/046095.md) |
+| `046096` | 3. NumPy & Pandas | [View Page](numpy-pandas/046096.md) |
+| `046097` | 3. NumPy & Pandas | [View Page](numpy-pandas/046097.md) |
+| `046098` | 3. NumPy & Pandas | [View Page](numpy-pandas/046098.md) |
+| `046099` | 3. NumPy & Pandas | [View Page](numpy-pandas/046099.md) |
+| `046100` | 3. NumPy & Pandas | [View Page](numpy-pandas/046100.md) |
+| `046101` | 3. NumPy & Pandas | [View Page](numpy-pandas/046101.md) |
+| `046102` | 3. NumPy & Pandas | [View Page](numpy-pandas/046102.md) |
+| `046103` | 3. NumPy & Pandas | [View Page](numpy-pandas/046103.md) |
+| `046104` | Others | [View Page](others/046104.md) |
+| `046105` | Others | [View Page](others/046105.md) |
+| `046106` | Others | [View Page](others/046106.md) |
+| `046107` | Others | [View Page](others/046107.md) |
+| `046108` | Others | [View Page](others/046108.md) |
+| `046109` | 3. NumPy & Pandas | [View Page](numpy-pandas/046109.md) |
+| `046110` | 3. NumPy & Pandas | [View Page](numpy-pandas/046110.md) |
+| `046111` | 3. NumPy & Pandas | [View Page](numpy-pandas/046111.md) |
+| `046112` | 3. NumPy & Pandas | [View Page](numpy-pandas/046112.md) |
+| `046113` | 3. NumPy & Pandas | [View Page](numpy-pandas/046113.md) |
+| `046114` | 3. NumPy & Pandas | [View Page](numpy-pandas/046114.md) |
+| `046115` | 3. NumPy & Pandas | [View Page](numpy-pandas/046115.md) |
+| `046116` | 3. NumPy & Pandas | [View Page](numpy-pandas/046116.md) |
+| `046117` | 3. NumPy & Pandas | [View Page](numpy-pandas/046117.md) |
+| `046118` | 3. NumPy & Pandas | [View Page](numpy-pandas/046118.md) |
+| `046119` | 3. NumPy & Pandas | [View Page](numpy-pandas/046119.md) |
+| `046120` | 3. NumPy & Pandas | [View Page](numpy-pandas/046120.md) |
+| `046121` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046121.md) |
+| `046122` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046122.md) |
+| `046123` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046123.md) |
+| `046124` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046124.md) |
+| `046125` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046125.md) |
+| `046126` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046126.md) |
+| `046127` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046127.md) |
+| `046128` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046128.md) |
+| `046129` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046129.md) |
+| `046130` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046130.md) |
+| `046131` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046131.md) |
+| `046132` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046132.md) |
+| `046133` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046133.md) |
+| `046134` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046134.md) |
+| `046135` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046135.md) |
+| `046136` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046136.md) |
+| `046137` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046137.md) |
+| `046138` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046138.md) |
+| `046139` | 4. Matplotlib & Seaborn | [View Page](matplotlib-seaborn/046139.md) |
