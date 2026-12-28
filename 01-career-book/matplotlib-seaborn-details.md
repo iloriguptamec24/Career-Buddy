@@ -1,5 +1,15 @@
 ## Matplotlib & Seaborn Details (Data Visualization & EDA)
 
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College | CampusX |
+| :--- | :--- | :--- |
+| **Matplotlib Fundamentals & Plot Types** | <a href="https://www.youtube.com/watch?v=XV-lIaO00H8" target="_blank" rel="noopener noreferrer">Complete Python Learning RoadMap (A to Z)</a> | <a href="https://www.youtube.com/watch?v=XaKn_cKFlSY" target="_blank" rel="noopener noreferrer">Session 23: Plotting using Matplotlib (DSMP)</a> |
+| **Advanced Matplotlib (Subplots, Layouts & Styling)** | <a href="https://www.youtube.com/watch?v=8WzSEikpHk8" target="_blank" rel="noopener noreferrer">How to Start AI/ML in 2027?</a> | <a href="https://www.youtube.com/watch?v=XaKn_cKFlSY" target="_blank" rel="noopener noreferrer">DSMP Matplotlib & Styling Series (Session 24)</a> |
+| **Seaborn Statistical & Distribution Plots** | <a href="https://www.youtube.com/watch?v=bZxAKA69xqg" target="_blank" rel="noopener noreferrer">AI Complete OneShot Course</a> | <a href="https://www.youtube.com/watch?v=DWVLRhnuGqI" target="_blank" rel="noopener noreferrer">Session 25: Plotting using Seaborn (Part 1)</a> |
+| **Seaborn Categorical Plots (Box, Violin, Bar, Swarm)** | <a href="https://www.youtube.com/watch?v=KuWj7_HO6i4" target="_blank" rel="noopener noreferrer">AI Complete RoadMap for 2027</a> | <a href="https://www.youtube.com/watch?v=kLWeKeqc9Ms" target="_blank" rel="noopener noreferrer">Session 26: Plotting using Seaborn (Part 2)</a> |
+
+
 ### 1. Matplotlib Fundamentals
 - **Figure & Axes Architecture:** Understanding `fig, ax = plt.subplots()`, object-oriented API vs. `pyplot` (`plt`) state-based API `🟡 Open`
 - **Core Plot Types:** Line plots (`plot()`), scatter plots (`scatter()`), bar/column charts (`bar()`, `barh()`), histograms (`hist()`), box plots (`boxplot()`), pie charts (`pie()`) `🟡 Open`
