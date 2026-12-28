@@ -1,5 +1,15 @@
 ## OOPs Details (Object-Oriented Programming in Python)
 
+### Side-by-Side Video Reference (Apna College vs. CampusX)
+
+| Topic | Apna College (Shradha Khapra) | CampusX |
+| :--- | :--- | :--- |
+| **Core Building Blocks (Classes, Objects, `self`, Constructors)** | <a href="https://www.youtube.com/watch?v=HeW-D6KpDwY" target="_blank" rel="noopener noreferrer">Lecture 8: OOPs in Python — Classes & Objects</a> | <a href="https://www.youtube.com/watch?v=Trvqq5w7-0Q&t=1214s" target="_blank" rel="noopener noreferrer">OOP Part 1: Class, Object, Constructor & `self` (20:14)</a> |
+| **Encapsulation, Static Variables & Methods** | <a href="https://www.youtube.com/watch?v=bAwmZVJeO5s" target="_blank" rel="noopener noreferrer">Lecture 9: OOPs Part 2 (Private, `@classmethod`, `@property`)</a> | <a href="https://www.youtube.com/watch?v=P4xizq3CiJg&t=4420s" target="_blank" rel="noopener noreferrer">OOP Part 2: Encapsulation & Static Methods (1:13:40)</a> |
+| **Inheritance, `super()`, MRO & Polymorphism** | <a href="https://www.youtube.com/watch?v=bAwmZVJeO5s" target="_blank" rel="noopener noreferrer">Lecture 9: OOPs Part 2 (Inheritance & Polymorphism)</a> | <a href="https://www.youtube.com/watch?v=bEWwM4hXZg8&t=2042s" target="_blank" rel="noopener noreferrer">OOP Part 3: Inheritance, `super()` & Polymorphism (34:02)</a> |
+| **Dunder / Magic Methods & Operator Overloading** | <a href="https://www.youtube.com/watch?v=bAwmZVJeO5s" target="_blank" rel="noopener noreferrer">Lecture 9: OOPs Part 2 (Dunder & Overloading)</a> | <a href="https://www.youtube.com/watch?v=Mf2RdpEiXjU&t=3978s" target="_blank" rel="noopener noreferrer">Fraction Class
+
+
 ### 1. Core Building Blocks
 - **Classes & Objects:** Blueprints (`class`) vs. instances, instantiating objects `🟡 Open`
 - **Attributes & Methods:** Instance variables, class variables, instance methods (`self`), `@classmethod` (`cls`), `@staticmethod` `🟡 Open`
